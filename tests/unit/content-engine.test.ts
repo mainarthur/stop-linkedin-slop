@@ -340,4 +340,50 @@ describe('ContentEngine DOM integration', () => {
 
     engine.stop();
   });
+
+  it('decouples nested Puzzles inside #feed-news-module from LinkedIn News and leaves /games/ playable', () => {
+    setUrl('/feed/');
+    document.body.innerHTML = `
+      <main class="scaffold-layout__main"></main>
+      <aside class="scaffold-layout__aside">
+        <section id="feed-news-module">
+          <div class="news-header"><h2>LinkedIn News</h2></div>
+          <ul class="news-stories"><li>Story 1</li></ul>
+          <div id="games-entrypoints-module" class="games-entrypoints-module">
+            <h2 id="games-entrypoints-module__title-today-puzzles">Today's puzzles</h2>
+            <a href="/games/queens/">Queens</a>
+          </div>
+        </section>
+      </aside>
+    `;
+
+    const engine = new ContentEngine(document, {
+      ...DEFAULT_SETTINGS,
+      hideNews: true,
+      hidePuzzles: false,
+    });
+    engine.reconcile();
+
+    expect(document.getElementById('feed-news-module')?.getAttribute('data-sls-rail')).toBe(
+      'news-and-puzzles'
+    );
+    expect(document.querySelector('.news-header')?.getAttribute('data-sls-rail')).toBe('news');
+    expect(document.querySelector('.news-stories')?.getAttribute('data-sls-rail')).toBe('news');
+    expect(
+      document.getElementById('games-entrypoints-module')?.getAttribute('data-sls-rail')
+    ).toBe('puzzles');
+    expect(document.documentElement.getAttribute('data-sls-hide-news')).toBe('true');
+    expect(document.documentElement.getAttribute('data-sls-hide-puzzles')).toBe('false');
+
+    // Direct /games/ route always keeps puzzles playable
+    setUrl('/games/queens/');
+    engine.checkRouteAndReconcile();
+    engine.setSettings({ ...DEFAULT_SETTINGS, hidePuzzles: true });
+    expect(document.documentElement.getAttribute('data-sls-hide-puzzles')).toBe('false');
+    expect(
+      document.getElementById('games-entrypoints-module')?.hasAttribute('data-sls-puzzles-module')
+    ).toBe(false);
+
+    engine.stop();
+  });
 });

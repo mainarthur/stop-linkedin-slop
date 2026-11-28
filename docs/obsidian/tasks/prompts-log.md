@@ -21,3 +21,8 @@ status: active
 - **Prompt Summary:** Slim down the Full Block banner so it fits LinkedIn's layout, match LinkedIn's design in light/dark themes, keep in-page UI synced to LinkedIn's page theme, and keep popup synced to the system theme.
 - **Changes Made:** Added `src/content/theme.ts` (`detectPageTheme`, `syncPageTheme`), wired `themeObserver` in `src/content/index.ts`, redesigned `src/content/placeholder.ts` into a compact single-row card anchored inside the center column, replaced OS-theme media queries in `src/content/content.css` with LinkedIn-matched `[data-sls-page-theme="light"|"dark"]` tokens, and restyled `src/popup/popup.css` with LinkedIn light/dark surfaces, pill buttons, and Settings-style toggle switches following `@media (prefers-color-scheme: dark)`.
 - **Outcome / Verification:** Verified via `npm run verify`.
+
+## 2026-11-28 — Decouple Hide Puzzles & Games Separately from LinkedIn News
+- **Prompt Summary:** Make "Hide Puzzles & Games" a separate independent option that works even when Puzzles is nested inside `#feed-news-module`.
+- **Changes Made:** Updated `src/content/right-rail.ts` to split combined News + Puzzles cards into `news-and-puzzles`, `news`, and `puzzles` attributes and tag standalone puzzle widgets (`tagStandalonePuzzles`), updated `src/content/index.ts` and `src/content/content.css` so News and Puzzles hide independently while `/games/` routes stay playable, moved `#opt-hide-puzzles` to a dedicated **Puzzles & Games** section in `src/popup/popup.html`, and added unit + E2E tests for nested and independent toggling.
+- **Outcome / Verification:** Verified via `npm run verify`.

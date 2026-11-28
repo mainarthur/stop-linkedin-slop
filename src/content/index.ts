@@ -11,7 +11,7 @@ import {
 import { WhitelistEntry } from '../shared/whitelist';
 import { GateController } from './gate';
 import { syncFullBlockPlaceholder } from './placeholder';
-import { tagRightRailModules } from './right-rail';
+import { tagRightRailModules, tagStandalonePuzzles } from './right-rail';
 import { syncPageTheme } from './theme';
 
 const LOCAL_CACHE_KEY = '__sls_settings_cache';
@@ -19,8 +19,10 @@ const LOCAL_CACHE_KEY = '__sls_settings_cache';
 export function applyRootAttributes(
   rootEl: HTMLElement,
   route: RouteKind,
-  settings: ExtensionSettings
+  settings: ExtensionSettings,
+  pathname = '/'
 ): void {
+  const isGamesPage = /^\/games(\/|$)/i.test(pathname);
   rootEl.setAttribute('data-sls-route', route);
   rootEl.setAttribute('data-sls-mode', settings.mode);
   rootEl.setAttribute(
@@ -34,7 +36,7 @@ export function applyRootAttributes(
   );
   rootEl.setAttribute(
     'data-sls-hide-puzzles',
-    hideRailActive && settings.hidePuzzles ? 'true' : 'false'
+    settings.mode !== 'off' && settings.hidePuzzles && !isGamesPage ? 'true' : 'false'
   );
   rootEl.setAttribute(
     'data-sls-hide-recs',
@@ -81,7 +83,7 @@ export class ContentEngine {
     this.lastHref = loc.href;
     this.route = classifyRoute(loc);
     syncPageTheme(this.doc);
-    applyRootAttributes(this.doc.documentElement, this.route, this.settings);
+    applyRootAttributes(this.doc.documentElement, this.route, this.settings, loc.pathname);
   }
 
   public start(): void {
@@ -206,9 +208,11 @@ export class ContentEngine {
     this.isReconciling = true;
     try {
       const loc = this.doc.defaultView?.location ?? globalThis.location;
+      const isGamesPage = /^\/games(\/|$)/i.test(loc.pathname || '/');
       this.route = classifyRoute(loc);
       syncPageTheme(this.doc);
-      applyRootAttributes(this.doc.documentElement, this.route, this.settings);
+      applyRootAttributes(this.doc.documentElement, this.route, this.settings, loc.pathname);
+      tagStandalonePuzzles(this.doc, isGamesPage);
 
       const handleWhitelistToggle = (entry: WhitelistEntry, add: boolean) => {
         const nextList = add

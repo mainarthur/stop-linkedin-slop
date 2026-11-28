@@ -44,8 +44,13 @@ function homeFeedHtml(): string {
         </div>
       </main>
       <aside class="scaffold-layout__aside">
-        <section id="feed-news-module"><h2>LinkedIn News</h2></section>
-        <section class="games-entrypoints-module"><h2>Today's puzzle</h2><a href="/games">Play</a></section>
+        <section id="feed-news-module">
+          <div class="news-list"><h2>LinkedIn News</h2><p>Top stories</p></div>
+          <section id="games-entrypoints-module" class="games-entrypoints-module">
+            <h2 id="games-entrypoints-module__title-today-puzzles">Today's puzzle</h2>
+            <a href="/games">Play</a>
+          </section>
+        </section>
         <section class="feed-follows-module"><h2>Add to your feed</h2></section>
       </aside>
     </div>
@@ -296,7 +301,7 @@ test.describe('Stop LI Slop Chrome MV3 Extension E2E', () => {
         );
       });
 
-      // 8. Popup controls: toggle right-rail News back on, remove whitelist chip, switch back to Full Block
+      // 8. Popup controls: toggle News and Puzzles independently, remove whitelist chip, switch back to Full Block
       await test.step('Popup controls and re-enable Full Block DNR', async () => {
         await popupPage.bringToFront();
         await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
@@ -305,8 +310,14 @@ test.describe('Stop LI Slop Chrome MV3 Extension E2E', () => {
         await expect(popupPage.locator('.wl-chip')).toHaveCount(0);
 
         await page.goto('https://www.linkedin.com/feed/');
-        await expect(page.locator('#feed-news-module')).toBeVisible();
-        await expect(page.locator('.games-entrypoints-module')).toBeHidden();
+        await expect(page.locator('#feed-news-module .news-list')).toBeVisible();
+        await expect(page.locator('#games-entrypoints-module')).toBeHidden();
+
+        // Now hide News and show Puzzles independently (even though Puzzles is nested inside #feed-news-module)
+        await popupPage.locator('#opt-hide-news').check();
+        await popupPage.locator('#opt-hide-puzzles').uncheck();
+        await expect(page.locator('#feed-news-module .news-list')).toBeHidden();
+        await expect(page.locator('#games-entrypoints-module')).toBeVisible();
 
         await popupPage.locator('.seg-btn[data-mode="full-block"]').click();
         await expect(page.locator('.sls-placeholder-card')).toBeVisible();

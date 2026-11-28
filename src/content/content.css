@@ -61,15 +61,23 @@ html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="li
   min-height: 0 !important;
 }
 
-/* 5. Right-rail distraction hiding on Home Feed */
-html[data-sls-route="home-feed"][data-sls-hide-news="true"] [data-sls-rail="news"],
-html[data-sls-route="home-feed"][data-sls-hide-news="true"] #feed-news-module,
-html[data-sls-route="home-feed"][data-sls-hide-news="true"] .news-module {
+/* 5. Right-rail & Puzzles distraction hiding (Puzzles works independently of News) */
+html[data-sls-route="home-feed"][data-sls-hide-news="true"][data-sls-hide-puzzles="true"] [data-sls-rail="news-and-puzzles"],
+html[data-sls-route="home-feed"][data-sls-hide-news="true"][data-sls-hide-puzzles="true"] #feed-news-module,
+html[data-sls-route="home-feed"][data-sls-hide-news="true"][data-sls-hide-puzzles="true"] .news-module {
   display: none !important;
 }
 
-html[data-sls-route="home-feed"][data-sls-hide-puzzles="true"] [data-sls-rail="puzzles"],
-html[data-sls-route="home-feed"][data-sls-hide-puzzles="true"] .games-entrypoints-module {
+html[data-sls-route="home-feed"][data-sls-hide-news="true"] [data-sls-rail="news"],
+html[data-sls-route="home-feed"][data-sls-hide-news="true"] #feed-news-module:not(:has(#games-entrypoints-module, .games-entrypoints-module, [data-view-name*="game"], [data-view-name*="puzzle"], a[href*="/games"])),
+html[data-sls-route="home-feed"][data-sls-hide-news="true"] .news-module:not(:has(#games-entrypoints-module, .games-entrypoints-module, [data-view-name*="game"], [data-view-name*="puzzle"], a[href*="/games"])) {
+  display: none !important;
+}
+
+html[data-sls-hide-puzzles="true"] [data-sls-rail="puzzles"],
+html[data-sls-hide-puzzles="true"] [data-sls-puzzles-module="true"],
+html[data-sls-hide-puzzles="true"] #games-entrypoints-module,
+html[data-sls-hide-puzzles="true"] .games-entrypoints-module {
   display: none !important;
 }
 

@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "*voyagerFeedDashMainFeed*",
+      "requestDomains": ["linkedin.com"],
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "*voyager/api/feed/updates*q=feed*",
+      "requestDomains": ["linkedin.com"],
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]

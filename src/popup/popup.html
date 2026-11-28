@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stop LI Slop</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup-header">
+        <div>
+          <h1 class="popup-title">Stop LI Slop</h1>
+          <p class="popup-subtitle">Feed control without breaking LinkedIn</p>
+        </div>
+        <span id="mode-pill" class="mode-pill">Full Block</span>
+      </header>
+
+      <section class="section" aria-labelledby="mode-label">
+        <div id="mode-label" class="section-label">Blocking mode</div>
+        <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            aria-checked="true"
+            data-mode="full-block"
+          >
+            Full Block
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            aria-checked="false"
+            data-mode="per-post"
+          >
+            Per-post gate
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            role="radio"
+            aria-checked="false"
+            data-mode="off"
+          >
+            Off
+          </button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-label">Notifications &amp; Gate</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-gate-notifs-per-post" />
+          <span>Gate <code>/notifications/</code> in Per-post mode</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-gate-notifs-full-block" />
+          <span>Also gate <code>/notifications/</code> in Full Block</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-hide-authors" />
+          <span>Hide author names on collapsed bars</span>
+        </label>
+      </section>
+
+      <section class="section">
+        <div class="section-label">Right-rail distractions (Home feed)</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-hide-news" />
+          <span>Hide LinkedIn News</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-hide-puzzles" />
+          <span>Hide Puzzles &amp; Games</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-hide-recs" />
+          <span>Hide "Add to your feed" &amp; Sidebar Ads</span>
+        </label>
+      </section>
+
+      <section class="section">
+        <div class="section-label">Network Layer</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-network-blocking" />
+          <span>Block home-feed API requests (Full Block)</span>
+        </label>
+        <p id="network-status" class="hint-text">Active in Full Block mode</p>
+      </section>
+
+      <section class="section">
+        <div class="section-label">Author Whitelist (Per-post gate)</div>
+        <form id="whitelist-form" class="whitelist-form">
+          <input
+            id="whitelist-input"
+            type="text"
+            placeholder="Name, in/slug, or profile URL"
+            aria-label="Whitelist author name or LinkedIn profile URL"
+          />
+          <button type="submit" class="add-btn">Add</button>
+        </form>
+        <div id="whitelist-list" class="whitelist-list"></div>
+        <p id="whitelist-empty" class="hint-text">
+          Tip: click <strong>+ Whitelist</strong> directly on any post to auto-open that author in Per-post gate mode.
+        </p>
+      </section>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,249 @@
+/* ==========================================================================
+   Stop LI Slop — Zero-flash document_start rules & non-destructive gate UI
+   ========================================================================== */
+
+/* 1. Full Block on Home Feed: zero-flash hide of algorithmic feed streams */
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="mainFeed"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="MainFeed"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-view-name="feed-container"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] .scaffold-finite-scroll[data-finite-scroll-hotkey-context="FEED"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] main.scaffold-layout__main .scaffold-finite-scroll,
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] main.scaffold-layout__main [role="feed"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-view-name="feed-full-update"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="main-feed-activity-card"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] .feed-shared-update-v2[data-urn],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-id^="urn:li:activity:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-id^="urn:li:aggregate:"] {
+  display: none !important;
+}
+
+/* 2. Per-post gate pre-paint shield (prevents infinite scroll flash before JS wraps card) */
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-view-name="feed-full-update"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] [data-testid="main-feed-activity-card"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] .feed-shared-update-v2[data-urn]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-id^="urn:li:activity:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-id^="urn:li:aggregate:"]:not([data-sls-gated]) {
+  visibility: hidden !important;
+  max-height: 48px !important;
+  overflow: hidden !important;
+}
+
+/* 3. Notification gate pre-paint shield */
+html[data-sls-route="notifications"][data-sls-gate-notifs="true"] article.nt-card:not([data-sls-gated]),
+html[data-sls-route="notifications"][data-sls-gate-notifs="true"] div.nt-card:not([data-sls-gated]),
+html[data-sls-route="notifications"][data-sls-gate-notifs="true"] li.nt-card-list__item:not([data-sls-gated]),
+html[data-sls-route="notifications"][data-sls-gate-notifs="true"] [data-id*="urn:li:fsd_notificationCard"]:not([data-sls-gated]),
+html[data-sls-route="notifications"][data-sls-gate-notifs="true"] [data-view-name*="notification-card"]:not([data-sls-gated]) {
+  visibility: hidden !important;
+  max-height: 48px !important;
+  overflow: hidden !important;
+}
+
+/* 4. Non-destructive collapse of gated cards (preserves LinkedIn native DOM inside) */
+[data-sls-gated="collapsed"] > :not([data-sls-ui="true"]) {
+  display: none !important;
+}
+
+[data-sls-gated="collapsed"] {
+  min-height: 0 !important;
+}
+
+/* 5. Right-rail distraction hiding on Home Feed */
+html[data-sls-route="home-feed"][data-sls-hide-news="true"] [data-sls-rail="news"],
+html[data-sls-route="home-feed"][data-sls-hide-news="true"] #feed-news-module,
+html[data-sls-route="home-feed"][data-sls-hide-news="true"] .news-module {
+  display: none !important;
+}
+
+html[data-sls-route="home-feed"][data-sls-hide-puzzles="true"] [data-sls-rail="puzzles"],
+html[data-sls-route="home-feed"][data-sls-hide-puzzles="true"] .games-entrypoints-module {
+  display: none !important;
+}
+
+html[data-sls-route="home-feed"][data-sls-hide-recs="true"] [data-sls-rail="recommendations"],
+html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .feed-follows-module,
+html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container {
+  display: none !important;
+}
+
+/* 6. Extension UI components (Gate Bar + Full-Block Calm Placeholder) */
+.sls-gate-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 0;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-faint, rgba(140, 140, 140, 0.25));
+  background: var(--color-background-container, #ffffff);
+  color: var(--color-text, #191919);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  box-sizing: border-box;
+}
+
+[data-sls-gated="open"] > .sls-gate-bar {
+  margin-bottom: 8px;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  background: var(--color-background-canvas, #f4f2ee);
+}
+
+.sls-gate-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sls-gate-title {
+  font-weight: 600;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+
+.sls-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #0a66c2;
+  flex-shrink: 0;
+}
+
+.sls-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(100, 116, 139, 0.14);
+  color: inherit;
+}
+
+.sls-badge-promoted {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.sls-badge-whitelisted {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+}
+
+.sls-badge-net {
+  background: rgba(10, 102, 194, 0.12);
+  color: #0a66c2;
+}
+
+.sls-gate-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sls-btn {
+  appearance: none;
+  border: 1px solid rgba(10, 102, 194, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: #0a66c2;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.sls-btn:hover {
+  background: rgba(10, 102, 194, 0.09);
+}
+
+.sls-btn-open {
+  background: #0a66c2;
+  border-color: #0a66c2;
+  color: #ffffff;
+}
+
+.sls-btn-open:hover {
+  background: #004182;
+  border-color: #004182;
+}
+
+.sls-btn-whitelist {
+  border-color: rgba(100, 116, 139, 0.35);
+  color: inherit;
+}
+
+.sls-btn-whitelist.is-active {
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #047857;
+}
+
+.sls-placeholder-card {
+  margin: 12px 0;
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-faint, rgba(140, 140, 140, 0.25));
+  background: var(--color-background-container, #ffffff);
+  color: var(--color-text, #191919);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.sls-placeholder-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sls-placeholder-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sls-placeholder-subtitle {
+  margin: 0 0 14px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.sls-placeholder-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .sls-gate-bar,
+  .sls-placeholder-card {
+    background: var(--color-background-container, #1b1f23);
+    color: var(--color-text, #e8eaed);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  [data-sls-gated="open"] > .sls-gate-bar {
+    background: var(--color-background-canvas, #121518);
+  }
+
+  .sls-badge-promoted {
+    color: #fbbf24;
+  }
+
+  .sls-badge-whitelisted,
+  .sls-btn-whitelist.is-active {
+    color: #34d399;
+  }
+
+  .sls-badge-net {
+    color: #70b5f9;
+  }
+}

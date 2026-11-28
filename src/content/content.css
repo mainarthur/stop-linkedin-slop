@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Stop LI Slop — Zero-flash document_start rules & non-destructive gate UI
+   Stop LI Slop — Zero-flash document_start rules & LinkedIn-matched UI
+   In-page UI follows LinkedIn's page theme ([data-sls-page-theme]), never OS theme.
    ========================================================================== */
 
 /* 1. Full Block on Home Feed: zero-flash hide of algorithmic feed streams */
@@ -78,7 +79,43 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
   display: none !important;
 }
 
-/* 6. Extension UI components (Gate Bar + Full-Block Calm Placeholder) */
+/* 6. LinkedIn-native design tokens driven strictly by page theme */
+html,
+html[data-sls-page-theme="light"] {
+  --sls-surface: var(--color-background-container, #ffffff);
+  --sls-surface-subtle: var(--color-background-canvas, #f4f2ee);
+  --sls-border: var(--color-border-faint, rgba(140, 140, 140, 0.2));
+  --sls-text: var(--color-text, rgba(0, 0, 0, 0.9));
+  --sls-text-muted: var(--color-text-low-emphasis, rgba(0, 0, 0, 0.6));
+  --sls-accent: #0a66c2;
+  --sls-accent-hover: #004182;
+  --sls-accent-text: #ffffff;
+  --sls-accent-tint: rgba(10, 102, 194, 0.1);
+  --sls-green: #057642;
+  --sls-green-tint: rgba(5, 118, 66, 0.1);
+  --sls-amber: #915907;
+  --sls-amber-tint: rgba(145, 89, 7, 0.1);
+  --sls-neutral-tint: rgba(140, 140, 140, 0.14);
+}
+
+html[data-sls-page-theme="dark"] {
+  --sls-surface: var(--color-background-container, #1b1f23);
+  --sls-surface-subtle: #242a30;
+  --sls-border: var(--color-border-faint, rgba(255, 255, 255, 0.14));
+  --sls-text: var(--color-text, rgba(255, 255, 255, 0.9));
+  --sls-text-muted: var(--color-text-low-emphasis, rgba(255, 255, 255, 0.6));
+  --sls-accent: #70b5f9;
+  --sls-accent-hover: #98cbff;
+  --sls-accent-text: #1b1f23;
+  --sls-accent-tint: rgba(112, 181, 249, 0.14);
+  --sls-green: #44b87d;
+  --sls-green-tint: rgba(68, 184, 125, 0.16);
+  --sls-amber: #e7a33e;
+  --sls-amber-tint: rgba(231, 163, 62, 0.16);
+  --sls-neutral-tint: rgba(255, 255, 255, 0.1);
+}
+
+/* 7. Extension UI components (Gate Bar + Compact Full-Block Card) */
 .sls-gate-bar {
   display: flex;
   align-items: center;
@@ -86,11 +123,12 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
   gap: 10px;
   padding: 10px 14px;
   margin: 0;
+  width: 100%;
   border-radius: 8px;
-  border: 1px solid var(--color-border-faint, rgba(140, 140, 140, 0.25));
-  background: var(--color-background-container, #ffffff);
-  color: var(--color-text, #191919);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  border: 1px solid var(--sls-border);
+  background: var(--sls-surface);
+  color: var(--sls-text);
+  font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 13px;
   line-height: 1.35;
   box-sizing: border-box;
@@ -100,7 +138,7 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
   margin-bottom: 8px;
   border-bottom-left-radius: 4px;
   border-bottom-right-radius: 4px;
-  background: var(--color-background-canvas, #f4f2ee);
+  background: var(--sls-surface-subtle);
 }
 
 .sls-gate-meta {
@@ -113,7 +151,7 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
 
 .sls-gate-title {
   font-weight: 600;
-  color: inherit;
+  color: var(--sls-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -125,7 +163,7 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #0a66c2;
+  background: var(--sls-accent);
   flex-shrink: 0;
 }
 
@@ -136,23 +174,18 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: rgba(100, 116, 139, 0.14);
-  color: inherit;
+  background: var(--sls-neutral-tint);
+  color: var(--sls-text-muted);
 }
 
 .sls-badge-promoted {
-  background: rgba(217, 119, 6, 0.14);
-  color: #b45309;
+  background: var(--sls-amber-tint);
+  color: var(--sls-amber);
 }
 
 .sls-badge-whitelisted {
-  background: rgba(16, 185, 129, 0.16);
-  color: #047857;
-}
-
-.sls-badge-net {
-  background: rgba(10, 102, 194, 0.12);
-  color: #0a66c2;
+  background: var(--sls-green-tint);
+  color: var(--sls-green);
 }
 
 .sls-gate-actions {
@@ -164,98 +197,99 @@ html[data-sls-route="home-feed"][data-sls-hide-recs="true"] .ad-banner-container
 
 .sls-btn {
   appearance: none;
-  border: 1px solid rgba(10, 102, 194, 0.35);
-  border-radius: 999px;
+  border: 1px solid var(--sls-accent);
+  border-radius: 16px;
   padding: 5px 12px;
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
   background: transparent;
-  color: #0a66c2;
+  color: var(--sls-accent);
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .sls-btn:hover {
-  background: rgba(10, 102, 194, 0.09);
+  background: var(--sls-accent-tint);
 }
 
 .sls-btn-open {
-  background: #0a66c2;
-  border-color: #0a66c2;
-  color: #ffffff;
+  background: var(--sls-accent);
+  border-color: var(--sls-accent);
+  color: var(--sls-accent-text);
 }
 
 .sls-btn-open:hover {
-  background: #004182;
-  border-color: #004182;
+  background: var(--sls-accent-hover);
+  border-color: var(--sls-accent-hover);
+}
+
+.sls-btn-secondary {
+  border-color: var(--sls-accent);
+  color: var(--sls-accent);
+  background: transparent;
 }
 
 .sls-btn-whitelist {
-  border-color: rgba(100, 116, 139, 0.35);
-  color: inherit;
+  border-color: var(--sls-border);
+  color: var(--sls-text-muted);
+  font-size: 12px;
+}
+
+.sls-btn-whitelist:hover {
+  background: var(--sls-neutral-tint);
+  color: var(--sls-text);
 }
 
 .sls-btn-whitelist.is-active {
-  border-color: rgba(16, 185, 129, 0.5);
-  color: #047857;
+  border-color: var(--sls-green);
+  color: var(--sls-green);
 }
 
 .sls-placeholder-card {
-  margin: 12px 0;
-  padding: 20px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border-faint, rgba(140, 140, 140, 0.25));
-  background: var(--color-background-container, #ffffff);
-  color: var(--color-text, #191919);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
-.sls-placeholder-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--sls-border);
+  background: var(--sls-surface);
+  color: var(--sls-text);
+  font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.sls-placeholder-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .sls-placeholder-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sls-text);
 }
 
-.sls-placeholder-subtitle {
-  margin: 0 0 14px;
-  font-size: 13px;
-  opacity: 0.8;
+.sls-placeholder-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--sls-text-muted);
 }
 
 .sls-placeholder-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .sls-gate-bar,
-  .sls-placeholder-card {
-    background: var(--color-background-container, #1b1f23);
-    color: var(--color-text, #e8eaed);
-    border-color: rgba(255, 255, 255, 0.14);
-  }
-
-  [data-sls-gated="open"] > .sls-gate-bar {
-    background: var(--color-background-canvas, #121518);
-  }
-
-  .sls-badge-promoted {
-    color: #fbbf24;
-  }
-
-  .sls-badge-whitelisted,
-  .sls-btn-whitelist.is-active {
-    color: #34d399;
-  }
-
-  .sls-badge-net {
-    color: #70b5f9;
-  }
+  flex-shrink: 0;
 }

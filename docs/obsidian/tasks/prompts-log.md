@@ -16,3 +16,8 @@ status: active
 - **Prompt Summary:** User reported Per-post gate was not hiding posts on live LinkedIn.
 - **Changes Made:** Expanded `src/content/selectors.ts` and `src/content/content.css` to support modern React SDUI hashed-class posts (`[data-testid="mainFeed"] [role="listitem"]`, `[componentkey*="FeedType_MAIN_FEED"] [role="listitem"]`, `[role="feed"] [role="listitem"]`) plus Ember `.occludable-update` / `[data-finite-scroll-hotkey-item]`, added composer/wrapper exclusions and leaf `Promoted` detection, replaced `isOwnUiMutation` with a `isReconciling` guard + 1s fallback poll in `src/content/index.ts`, and added React SDUI unit & E2E tests.
 - **Outcome / Verification:** Verified via `npm run verify`.
+
+## 2026-11-28 — Compact Full Block Bar & LinkedIn-Matched Light/Dark Themes
+- **Prompt Summary:** Slim down the Full Block banner so it fits LinkedIn's layout, match LinkedIn's design in light/dark themes, keep in-page UI synced to LinkedIn's page theme, and keep popup synced to the system theme.
+- **Changes Made:** Added `src/content/theme.ts` (`detectPageTheme`, `syncPageTheme`), wired `themeObserver` in `src/content/index.ts`, redesigned `src/content/placeholder.ts` into a compact single-row card anchored inside the center column, replaced OS-theme media queries in `src/content/content.css` with LinkedIn-matched `[data-sls-page-theme="light"|"dark"]` tokens, and restyled `src/popup/popup.css` with LinkedIn light/dark surfaces, pill buttons, and Settings-style toggle switches following `@media (prefers-color-scheme: dark)`.
+- **Outcome / Verification:** Verified via `npm run verify`.

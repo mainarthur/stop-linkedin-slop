@@ -12,6 +12,7 @@ import { WhitelistEntry } from '../shared/whitelist';
 import { GateController } from './gate';
 import { syncFullBlockPlaceholder } from './placeholder';
 import { tagRightRailModules } from './right-rail';
+import { syncPageTheme } from './theme';
 
 const LOCAL_CACHE_KEY = '__sls_settings_cache';
 
@@ -66,6 +67,7 @@ export class ContentEngine {
   private rafScheduled = false;
   private isReconciling = false;
   private observer: MutationObserver | null = null;
+  private themeObserver: MutationObserver | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private unsubscribeStorage: (() => void) | null = null;
   private readonly gate = new GateController();
@@ -78,6 +80,7 @@ export class ContentEngine {
     const loc = this.doc.defaultView?.location ?? globalThis.location;
     this.lastHref = loc.href;
     this.route = classifyRoute(loc);
+    syncPageTheme(this.doc);
     applyRootAttributes(this.doc.documentElement, this.route, this.settings);
   }
 
@@ -120,6 +123,20 @@ export class ContentEngine {
         this.scheduleReconcile();
       });
       this.observer.observe(target, { childList: true, subtree: true });
+
+      this.themeObserver = new MutationObserver(() => {
+        syncPageTheme(this.doc);
+      });
+      this.themeObserver.observe(target, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'style'],
+      });
+      if (this.doc.body) {
+        this.themeObserver.observe(this.doc.body, {
+          attributes: true,
+          attributeFilter: ['class', 'data-theme', 'style'],
+        });
+      }
     }
 
     this.pollTimer = setInterval(() => {
@@ -141,6 +158,8 @@ export class ContentEngine {
   public stop(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.themeObserver?.disconnect();
+    this.themeObserver = null;
     if (this.pollTimer !== null) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
@@ -188,6 +207,7 @@ export class ContentEngine {
     try {
       const loc = this.doc.defaultView?.location ?? globalThis.location;
       this.route = classifyRoute(loc);
+      syncPageTheme(this.doc);
       applyRootAttributes(this.doc.documentElement, this.route, this.settings);
 
       const handleWhitelistToggle = (entry: WhitelistEntry, add: boolean) => {

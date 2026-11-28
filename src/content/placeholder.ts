@@ -1,9 +1,11 @@
 import { RouteKind } from '../shared/routes';
 import { ExtensionSettings } from '../shared/settings';
+import { FEED_CONTAINER_SELECTORS } from './selectors';
 
 const COMPOSER_SELECTORS = [
   '.share-box-feed-entry__closed-share-box',
-  '[data-view-name="share-box"]',
+  '[data-view-name*="share-box"]',
+  '[data-testid*="share-box"]',
   '.share-box-feed-entry__top-bar',
 ].join(', ');
 
@@ -42,33 +44,29 @@ export function syncFullBlockPlaceholder(
     card.dataset.slsState = stateKey;
     card.replaceChildren();
 
-    const header = doc.createElement('div');
-    header.className = 'sls-placeholder-header';
+    const info = doc.createElement('div');
+    info.className = 'sls-placeholder-info';
 
-    const title = doc.createElement('h2');
+    const title = doc.createElement('span');
     title.className = 'sls-placeholder-title';
     title.textContent = 'Feed blocked';
-    header.appendChild(title);
+    info.appendChild(title);
 
-    if (settings.networkBlocking) {
-      const pill = doc.createElement('span');
-      pill.className = 'sls-badge sls-badge-net';
-      pill.textContent = 'Network blocked';
-      header.appendChild(pill);
-    }
-
-    const body = doc.createElement('p');
-    body.className = 'sls-placeholder-subtitle';
-    body.textContent =
-      'Search, messaging, notifications, jobs, profiles, and Start a post remain active.';
+    const meta = doc.createElement('span');
+    meta.className = 'sls-placeholder-meta';
+    meta.textContent = settings.networkBlocking
+      ? 'Network blocked · Search, messaging, and profiles active'
+      : 'Search, messaging, and profiles active';
+    info.appendChild(meta);
 
     const actions = doc.createElement('div');
     actions.className = 'sls-placeholder-actions';
 
     const switchBtn = doc.createElement('button');
     switchBtn.type = 'button';
-    switchBtn.className = 'sls-btn sls-btn-open';
-    switchBtn.textContent = 'Switch to Per-post gate';
+    switchBtn.className = 'sls-btn sls-btn-secondary';
+    switchBtn.title = 'Switch to Per-post gate';
+    switchBtn.textContent = 'Per-post gate';
     switchBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -76,8 +74,7 @@ export function syncFullBlockPlaceholder(
     });
     actions.appendChild(switchBtn);
 
-    card.appendChild(header);
-    card.appendChild(body);
+    card.appendChild(info);
     card.appendChild(actions);
   }
 
@@ -86,7 +83,18 @@ export function syncFullBlockPlaceholder(
     if (composer.nextElementSibling !== card) {
       composer.insertAdjacentElement('afterend', card);
     }
-  } else if (!card.isConnected) {
+    return;
+  }
+
+  const feedContainer = doc.querySelector<HTMLElement>(FEED_CONTAINER_SELECTORS.join(', '));
+  if (feedContainer && feedContainer.parentElement) {
+    if (feedContainer.previousElementSibling !== card) {
+      feedContainer.insertAdjacentElement('beforebegin', card);
+    }
+    return;
+  }
+
+  if (!card.isConnected) {
     mainEl.prepend(card);
   }
 }

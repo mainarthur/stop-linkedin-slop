@@ -161,12 +161,25 @@ test.describe('Stop LI Slop Chrome MV3 Extension E2E', () => {
       const page: Page = context.pages()[0] ?? (await context.newPage());
 
       // 1. Default Full Block on /feed/
-      await test.step('Full Block on /feed/ + DNR', async () => {
+      await test.step('Full Block on /feed/ + DNR + compact bar + page theme sync', async () => {
         await page.goto('https://www.linkedin.com/feed/');
         await expect(page.locator('#start-post-btn')).toBeVisible();
         await expect(page.locator('#msg-overlay')).toBeVisible();
         await expect(page.locator('.sls-placeholder-card')).toBeVisible();
         await expect(page.locator('[data-testid="mainFeed"]')).toBeHidden();
+
+        const box = await page.locator('.sls-placeholder-card').boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.height).toBeLessThan(90);
+
+        await expect(page.locator('html')).toHaveAttribute('data-sls-page-theme', 'light');
+        await page.evaluate(() => document.documentElement.classList.add('theme--dark'));
+        await expect(page.locator('html')).toHaveAttribute('data-sls-page-theme', 'dark');
+        await page.evaluate(() => {
+          document.documentElement.classList.remove('theme--dark');
+          document.documentElement.classList.add('theme--light');
+        });
+        await expect(page.locator('html')).toHaveAttribute('data-sls-page-theme', 'light');
 
         await expect(page.locator('#feed-news-module')).toBeHidden();
         await expect(page.locator('.games-entrypoints-module')).toBeHidden();

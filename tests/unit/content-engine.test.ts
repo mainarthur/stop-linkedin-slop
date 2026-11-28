@@ -269,4 +269,75 @@ describe('ContentEngine DOM integration', () => {
 
     engine.stop();
   });
+
+  it('gates pure modern React SDUI hashed-class feed posts ([role="listitem"]) without touching Start a post, and restores bar if React removes it', async () => {
+    setUrl('/feed/');
+    document.body.innerHTML = `
+      <main class="_main">
+        <div data-testid="mainFeed" componentkey="FeedType_MAIN_FEED_1">
+          <div role="listitem" class="_x1a2b">
+            <div data-view-name="share-box-feed-entry"><button type="button">Start a post</button></div>
+          </div>
+          <div role="listitem" class="_x3c4d" id="sdui-post-1">
+            <div class="_hdr">
+              <a href="/in/jane-sdui/"><img alt="Jane SDUI" src="avatar.jpg" /></a>
+              <a href="/in/jane-sdui/"><span>Jane SDUI</span><span> • 1st</span></a>
+              <span>2h</span>
+            </div>
+            <div class="_body">
+              <p>Excited I got promoted to Principal Engineer!</p>
+            </div>
+            <div class="_actions">
+              <button type="button" aria-label="Like">Like</button>
+              <button type="button" aria-label="Comment">Comment</button>
+            </div>
+          </div>
+          <div role="listitem" class="_x5e6f" id="sdui-post-2">
+            <div class="_hdr">
+              <a href="/company/ad-corp/"><img alt="Ad Corp" src="logo.jpg" /></a>
+              <a href="/company/ad-corp/"><span>Ad Corp</span></a>
+              <span>Promoted</span>
+            </div>
+            <div class="_body"><p>Buy enterprise slop</p></div>
+            <div class="_actions">
+              <button type="button" aria-label="Reaction button state">Like</button>
+            </div>
+          </div>
+          <div role="listitem" class="_x7g8h" id="show-more-row">
+            <button type="button">Show more feed updates</button>
+          </div>
+        </div>
+      </main>
+    `;
+
+    const engine = new ContentEngine(document, {
+      ...DEFAULT_SETTINGS,
+      mode: 'per-post',
+    });
+    engine.start();
+
+    // Only the 2 actual posts are gated; Start a post and Show more are untouched
+    expect(document.querySelectorAll('[data-sls-gated="collapsed"]').length).toBe(2);
+
+    const post1 = document.getElementById('sdui-post-1')!;
+    const post2 = document.getElementById('sdui-post-2')!;
+    const showMore = document.getElementById('show-more-row')!;
+
+    expect(showMore.hasAttribute('data-sls-gated')).toBe(false);
+    expect(post1.getAttribute('data-sls-gated')).toBe('collapsed');
+    expect(post1.querySelector('.sls-gate-title')?.textContent).toBe('Jane SDUI');
+    expect(post1.querySelector('.sls-badge-promoted')).toBeNull();
+
+    expect(post2.getAttribute('data-sls-gated')).toBe('collapsed');
+    expect(post2.querySelector('.sls-gate-title')?.textContent).toBe('Ad Corp');
+    expect(post2.querySelector('.sls-badge-promoted')?.textContent).toBe('Promoted');
+
+    // Simulate React hydration/re-render stripping .sls-gate-bar -> MutationObserver restores it
+    post1.querySelector('.sls-gate-bar')?.remove();
+    await new Promise((r) => setTimeout(r, 40));
+    expect(post1.querySelector('.sls-gate-bar')).not.toBeNull();
+    expect(post1.querySelector('.sls-gate-title')?.textContent).toBe('Jane SDUI');
+
+    engine.stop();
+  });
 });

@@ -11,3 +11,8 @@ status: active
 - **Prompt Summary:** Build a cross-browser Firefox and Chrome MV3 extension that blocks the LinkedIn feed while keeping all other LinkedIn functions working, supporting Full Block (with DNR network blocking), Per-post & Notification gating behind an Open button, right-rail distraction toggles, and an Author Whitelist in Per-post gate mode.
 - **Changes Made:** Scaffolded dual-target TypeScript + esbuild build (`dist/chrome`, `dist/firefox`), implemented `src/shared/*`, `src/content/*`, `src/background/*`, `src/popup/*`, `rules/feed-block-rules.json`, unit + E2E tests, and initialized `docs/obsidian/` memdoc vault.
 - **Outcome / Verification:** Completed and verified via `npm run verify` (`tsc --noEmit`, `esbuild` dual-target Chrome/Firefox MV3 build, 22 Vitest tests across 7 files, `web-ext lint` with 0 errors/warnings, `validate-vault.py`, and Playwright Chromium extension E2E test).
+
+## 2026-11-28 — Expand Per-Post Gate Selectors for React SDUI (`[role="listitem"]`) & Ember
+- **Prompt Summary:** User reported Per-post gate was not hiding posts on live LinkedIn.
+- **Changes Made:** Expanded `src/content/selectors.ts` and `src/content/content.css` to support modern React SDUI hashed-class posts (`[data-testid="mainFeed"] [role="listitem"]`, `[componentkey*="FeedType_MAIN_FEED"] [role="listitem"]`, `[role="feed"] [role="listitem"]`) plus Ember `.occludable-update` / `[data-finite-scroll-hotkey-item]`, added composer/wrapper exclusions and leaf `Promoted` detection, replaced `isOwnUiMutation` with a `isReconciling` guard + 1s fallback poll in `src/content/index.ts`, and added React SDUI unit & E2E tests.
+- **Outcome / Verification:** Verified via `npm run verify`.

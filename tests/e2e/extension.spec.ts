@@ -32,6 +32,15 @@ function homeFeedHtml(): string {
             </div>
             <div class="feed-shared-update-v2__description">Promoted ad content</div>
           </div>
+          <div role="listitem" class="_hashed_sdui_card" id="sdui-post-103">
+            <div class="_hashed_hdr">
+              <a href="/in/sdui-author/"><span>SDUI Author</span><span> • 1st</span></a>
+            </div>
+            <div class="_hashed_body">Modern React SDUI post without data-urn</div>
+            <div class="_hashed_actions">
+              <button type="button" aria-label="Like">Like</button>
+            </div>
+          </div>
         </div>
       </main>
       <aside class="scaffold-layout__aside">
@@ -216,7 +225,8 @@ test.describe('Stop LI Slop Chrome MV3 Extension E2E', () => {
         await page.locator('.sls-placeholder-card button').click();
 
         await expect(page.locator('.sls-placeholder-card')).toHaveCount(0);
-        await expect(page.locator('[data-sls-gated="collapsed"]')).toHaveCount(2);
+        await expect(page.locator('[data-sls-gated="collapsed"]')).toHaveCount(3);
+        await expect(page.locator('#sdui-post-103 .sls-gate-title')).toHaveText('SDUI Author');
 
         await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
         const activeRulesetsInGate = await popupPage.evaluate(() =>

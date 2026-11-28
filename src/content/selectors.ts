@@ -3,18 +3,42 @@ import { extractSlugFromUrl } from '../shared/whitelist';
 export const FEED_CONTAINER_SELECTORS = [
   '[data-testid="mainFeed"]',
   '[componentkey*="MainFeed"]',
+  '[componentkey*="FeedType_MAIN_FEED"]',
   'div[data-view-name="feed-container"]',
   '.scaffold-finite-scroll[data-finite-scroll-hotkey-context="FEED"]',
   'main.scaffold-layout__main .scaffold-finite-scroll',
   'main.scaffold-layout__main [role="feed"]',
+  'div[role="feed"]',
+] as const;
+
+export const EXPLICIT_FEED_POST_SELECTORS = [
+  '[data-view-name="feed-full-update"]',
+  '[data-testid="main-feed-activity-card"]',
+  '[data-finite-scroll-hotkey-item]',
+  '.occludable-update',
+  '.feed-shared-update-v2',
+  'main [data-urn^="urn:li:activity:"]',
+  'main [data-urn^="urn:li:aggregate:"]',
+  'main [data-urn^="urn:li:ugcPost:"]',
+  'main [data-urn^="urn:li:share:"]',
+  'main [data-id^="urn:li:activity:"]',
+  'main [data-id^="urn:li:aggregate:"]',
+  'main [data-id^="urn:li:ugcPost:"]',
+  'main [data-id^="urn:li:share:"]',
+] as const;
+
+export const STRUCTURAL_FEED_POST_SELECTORS = [
+  '[data-testid="mainFeed"] [role="listitem"]',
+  '[componentkey*="MainFeed"] [role="listitem"]',
+  '[componentkey*="FeedType_MAIN_FEED"] [role="listitem"]',
+  '[data-view-name="feed-container"] [role="listitem"]',
+  '[role="feed"] [role="listitem"]',
+  'main [role="list"] > [role="listitem"]',
 ] as const;
 
 export const FEED_POST_SELECTORS = [
-  'div[data-view-name="feed-full-update"]',
-  '[data-testid="main-feed-activity-card"]',
-  '.feed-shared-update-v2[data-urn]',
-  'div[data-id^="urn:li:activity:"]',
-  'div[data-id^="urn:li:aggregate:"]',
+  ...EXPLICIT_FEED_POST_SELECTORS,
+  ...STRUCTURAL_FEED_POST_SELECTORS,
 ] as const;
 
 export const NOTIFICATION_CARD_SELECTORS = [
@@ -23,14 +47,37 @@ export const NOTIFICATION_CARD_SELECTORS = [
   'li.nt-card-list__item',
   '[data-id*="urn:li:fsd_notificationCard"]',
   '[data-view-name*="notification-card"]',
+  'main [role="list"] > [role="listitem"]',
+  '[data-testid*="notification"] [role="listitem"]',
 ] as const;
 
 const EXCLUDED_POST_ANCESTORS = [
   '.share-box-feed-entry__closed-share-box',
-  '[data-view-name="share-box"]',
+  '[data-view-name*="share-box"]',
+  '[data-testid*="share-box"]',
   '#msg-overlay',
   '.msg-overlay-list-bubble',
+  'header',
+  'nav',
+  'aside',
+  '.comments-comments-list',
+  '[role="menu"]',
+  '[role="dialog"]',
   '[data-sls-ui="true"]',
+].join(', ');
+
+const SHARE_BOX_DESCENDANT_SELECTORS = [
+  '.share-box-feed-entry__closed-share-box',
+  '[data-view-name*="share-box"]',
+  '[data-testid*="share-box"]',
+].join(', ');
+
+const SOCIAL_ACTION_SELECTOR = [
+  'button[aria-label*="Like" i]',
+  'button[aria-label*="Reaction" i]',
+  'button[aria-label*="Comment" i]',
+  'button[aria-label*="Repost" i]',
+  'button[aria-label*="Send" i]',
 ].join(', ');
 
 const ACTOR_CONTAINER_SELECTORS = [
@@ -82,6 +129,71 @@ function cleanText(text: string | null | undefined): string | null {
   return normalized || null;
 }
 
+function cleanAuthorDisplayName(text: string | null | undefined): string | null {
+  const normalized = cleanText(text);
+  if (!normalized) return null;
+  const stripped = normalized
+    .replace(/\s*[•·]\s*(1st|2nd|3rd\+?|\d+(?:st|nd|rd|th)|following).*$/i, '')
+    .trim();
+  return stripped || normalized;
+}
+
+function hasShareBoxComposer(el: HTMLElement): boolean {
+  if (el.matches(SHARE_BOX_DESCENDANT_SELECTORS) || el.querySelector(SHARE_BOX_DESCENDANT_SELECTORS)) {
+    return true;
+  }
+  const buttons = el.querySelectorAll<HTMLButtonElement>('button');
+  for (const btn of buttons) {
+    if (/^start a post$/i.test(btn.textContent?.trim() || '')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isLikelyFeedPost(el: HTMLElement, isExplicit: boolean): boolean {
+  if (el.closest(EXCLUDED_POST_ANCESTORS)) return false;
+  if (hasShareBoxComposer(el)) return false;
+
+  const text = el.textContent?.trim() || '';
+  if (!text && !el.querySelector('img, video, iframe')) {
+    return false;
+  }
+
+  if (isExplicit) return true;
+
+  if (el.querySelector(EXPLICIT_FEED_POST_SELECTORS.join(', '))) {
+    return true;
+  }
+  if (el.querySelector(SOCIAL_ACTION_SELECTOR)) {
+    return true;
+  }
+  const hasActorLink = Boolean(
+    el.querySelector('a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]')
+  );
+  if (hasActorLink && (text.length >= 15 || Boolean(el.querySelector('img, video')))) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Drops wrapper elements that contain multiple candidate posts so a feed wrapper
+ * is never collapsed as if it were a single post.
+ */
+function removeMultiPostWrappers(candidates: HTMLElement[]): HTMLElement[] {
+  return candidates.filter((el) => {
+    let nestedCount = 0;
+    for (const other of candidates) {
+      if (other !== el && el.contains(other)) {
+        nestedCount += 1;
+        if (nestedCount >= 2) return false;
+      }
+    }
+    return true;
+  });
+}
+
 /**
  * Removes any matched element whose ancestor is also in the candidate set
  * so nested/quoted reposts are never double-gated.
@@ -101,17 +213,56 @@ function filterOutNested(candidates: HTMLElement[]): HTMLElement[] {
 }
 
 export function findFeedPosts(root: ParentNode): HTMLElement[] {
-  const raw = Array.from(
-    root.querySelectorAll<HTMLElement>(FEED_POST_SELECTORS.join(', '))
-  ).filter((el) => !el.closest(EXCLUDED_POST_ANCESTORS));
-  return filterOutNested(raw);
+  const seen = new Set<HTMLElement>();
+  const matched: HTMLElement[] = [];
+
+  for (const el of root.querySelectorAll<HTMLElement>(EXPLICIT_FEED_POST_SELECTORS.join(', '))) {
+    if (!seen.has(el) && isLikelyFeedPost(el, true)) {
+      seen.add(el);
+      matched.push(el);
+    }
+  }
+
+  for (const el of root.querySelectorAll<HTMLElement>(STRUCTURAL_FEED_POST_SELECTORS.join(', '))) {
+    if (!seen.has(el) && isLikelyFeedPost(el, false)) {
+      seen.add(el);
+      matched.push(el);
+    }
+  }
+
+  if (matched.length === 0) {
+    const containers = root.querySelectorAll<HTMLElement>(FEED_CONTAINER_SELECTORS.join(', '));
+    for (const container of containers) {
+      const childHost =
+        container.querySelector<HTMLElement>('.scaffold-finite-scroll__content') ?? container;
+      for (const child of Array.from(childHost.children)) {
+        if (
+          child instanceof HTMLElement &&
+          (child.tagName === 'DIV' || child.tagName === 'ARTICLE') &&
+          !seen.has(child) &&
+          isLikelyFeedPost(child, false)
+        ) {
+          seen.add(child);
+          matched.push(child);
+        }
+      }
+    }
+  }
+
+  return filterOutNested(removeMultiPostWrappers(matched));
 }
 
 export function findNotificationCards(root: ParentNode): HTMLElement[] {
   const raw = Array.from(
     root.querySelectorAll<HTMLElement>(NOTIFICATION_CARD_SELECTORS.join(', '))
-  ).filter((el) => !el.closest('[data-sls-ui="true"]'));
-  return filterOutNested(raw);
+  ).filter((el) => {
+    if (el.closest('header, nav, aside, [role="menu"], [role="dialog"], [data-sls-ui="true"]')) {
+      return false;
+    }
+    const text = el.textContent?.trim() || '';
+    return Boolean(text || el.querySelector('img'));
+  });
+  return filterOutNested(removeMultiPostWrappers(raw));
 }
 
 export interface PostMeta {
@@ -132,7 +283,7 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
   let authorName: string | null = null;
   for (const sel of ACTOR_NAME_SELECTORS) {
     const el = card.querySelector<HTMLElement>(sel);
-    const text = cleanText(el?.textContent);
+    const text = cleanAuthorDisplayName(el?.textContent);
     if (text) {
       authorName = text;
       break;
@@ -142,17 +293,23 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
   let authorSlug: string | null = null;
   const actorRoot = card.querySelector<HTMLElement>(ACTOR_CONTAINER_SELECTORS);
   if (actorRoot) {
-    const link = actorRoot.querySelector<HTMLAnchorElement>(
-      'a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]'
+    const links = Array.from(
+      actorRoot.querySelectorAll<HTMLAnchorElement>(
+        'a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]'
+      )
     );
-    if (link) {
-      authorSlug = extractSlugFromUrl(link.getAttribute('href') || link.href);
-      if (!authorName) {
-        authorName = cleanText(link.textContent);
+    for (const link of links) {
+      const slug = extractSlugFromUrl(link.getAttribute('href') || link.href);
+      if (slug && !authorSlug) {
+        authorSlug = slug;
       }
+      if (!authorName) {
+        authorName = cleanAuthorDisplayName(link.textContent);
+      }
+      if (authorSlug && authorName) break;
     }
   } else {
-    // Fallback: inspect profile/company links outside the post body text.
+    // Fallback for modern React SDUI cards: inspect profile/company links outside post body text.
     const links = Array.from(
       card.querySelectorAll<HTMLAnchorElement>(
         'a[href*="/in/"], a[href*="/company/"], a[href*="/school/"]'
@@ -161,17 +318,29 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
     for (const link of links) {
       if (link.closest(POST_BODY_SELECTORS)) continue;
       const slug = extractSlugFromUrl(link.getAttribute('href') || link.href);
-      if (slug) {
+      if (!slug) continue;
+      if (!authorSlug) {
         authorSlug = slug;
-        if (!authorName) {
-          authorName = cleanText(link.textContent);
-        }
-        break;
+      }
+      if (!authorName) {
+        authorName = cleanAuthorDisplayName(link.textContent);
+      }
+      if (authorSlug && authorName) break;
+    }
+
+    if (!authorName) {
+      const avatarImg = card.querySelector<HTMLImageElement>(
+        'a[href*="/in/"] img[alt], a[href*="/company/"] img[alt], a[href*="/school/"] img[alt]'
+      );
+      const altName = cleanText(avatarImg?.getAttribute('alt'));
+      if (altName) {
+        authorName =
+          altName.replace(/\b(view profile|profile photo|photo|logo)\b/gi, '').trim() || null;
       }
     }
   }
 
-  // Strictly inspect actor metadata headers for "Promoted", never post body text.
+  // Strictly inspect actor metadata headers or short leaf SDUI badges for "Promoted", never post body text.
   let isPromoted = false;
   const metaNodes = Array.from(card.querySelectorAll<HTMLElement>(PROMOTED_META_SELECTORS));
   for (const node of metaNodes) {
@@ -179,6 +348,20 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
     if (/\bpromoted\b/i.test(node.textContent || '')) {
       isPromoted = true;
       break;
+    }
+  }
+
+  if (!isPromoted) {
+    const leafCandidates = card.querySelectorAll<HTMLElement>('span, p, div');
+    for (const node of leafCandidates) {
+      if (node.children.length > 0) continue;
+      if (node.closest(POST_BODY_SELECTORS)) continue;
+      if (node.closest('[data-sls-ui="true"]')) continue;
+      const text = node.textContent?.trim() || '';
+      if (text.length <= 24 && /^promoted$/i.test(text)) {
+        isPromoted = true;
+        break;
+      }
     }
   }
 

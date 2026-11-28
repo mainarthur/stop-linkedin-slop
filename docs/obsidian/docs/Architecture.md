@@ -12,7 +12,7 @@ status: active
 ## Design Goals
 1. **Zero flash of feed slop**: Styles and `html[data-sls-*]` attributes apply synchronously at `document_start` before first paint.
 2. **Keep every non-feed LinkedIn feature working**: Top navigation, Search, Messaging, Jobs, My Network, User/Company Profile pages (including Activity/Posts), *"Start a post"* composer, and direct post links (`/feed/update/...`, `/posts/...`, `/feed/?highlightedUpdateUrn=...`).
-3. **Resilient across classic Ember & modern React/SDUI DOMs**: Attribute/role-first selectors with ancestor deduplication for nested reposts.
+3. **Resilient across classic Ember & modern React/SDUI DOMs**: Targets explicit post attributes (`[data-view-name="feed-full-update"]`, `.feed-shared-update-v2`, `.occludable-update`) as well as hashed-class React SDUI `[role="listitem"]` cards inside `[data-testid="mainFeed"]` / `[componentkey*="MainFeed"]` / `[role="feed"]`, with share-box exclusions, multi-post wrapper removal, and ancestor deduplication for nested reposts.
 4. **Surgical network blocking**: Uses MV3 `declarativeNetRequest` static rules (`feed_block_rules`) targeting only home-feed endpoints (`voyagerFeedDashMainFeed`, `voyager/api/feed/updates*q=feed*`) in **Full Block** mode.
 
 ## Component Map

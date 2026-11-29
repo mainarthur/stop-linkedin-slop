@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createEntryFromAuthor,
   extractSlugFromUrl,
+  matchesWhitelist,
   normalizeWhitelist,
   parseWhitelistInput,
 } from '../../src/shared/whitelist';
 
-describe('pure-CSS slug whitelist helpers', () => {
-  it('extracts CSS-safe canonical slugs from relative and absolute LinkedIn URLs', () => {
+describe('author whitelist helpers', () => {
+  it('extracts canonical slugs from desktop, relative, and /mwlite/ mobile LinkedIn URLs', () => {
     expect(extractSlugFromUrl('/in/Jane-Doe/?miniProfileUrn=urn%3Ali')).toBe('in/jane-doe');
+    expect(extractSlugFromUrl('/mwlite/in/Mobile-User/')).toBe('in/mobile-user');
     expect(
       extractSlugFromUrl('https://www.linkedin.com/company/Acme-Corp/posts/?feedView=all')
     ).toBe('company/acme-corp');
@@ -16,15 +19,15 @@ describe('pure-CSS slug whitelist helpers', () => {
     expect(extractSlugFromUrl('/messaging/')).toBeNull();
   });
 
-  it('rejects unsafe CSS characters in slugs', () => {
-    expect(extractSlugFromUrl('https://www.linkedin.com/in/evil"selector/')).toBeNull();
-    expect(extractSlugFromUrl('https://www.linkedin.com/in/bad]attr/')).toBeNull();
-  });
-
-  it('parses LinkedIn URLs and bare slugs, rejecting plain display names', () => {
+  it('parses LinkedIn URLs, bare slugs, /mwlite/ paths, and display names', () => {
     expect(parseWhitelistInput('https://www.linkedin.com/in/ada-lovelace/')).toEqual({
       id: 'in/ada-lovelace',
       label: 'in/ada-lovelace',
+      kind: 'slug',
+    });
+    expect(parseWhitelistInput('/mwlite/in/mobile-dev')).toEqual({
+      id: 'in/mobile-dev',
+      label: 'in/mobile-dev',
       kind: 'slug',
     });
     expect(parseWhitelistInput('company/openai')).toEqual({
@@ -32,24 +35,51 @@ describe('pure-CSS slug whitelist helpers', () => {
       label: 'company/openai',
       kind: 'slug',
     });
-    expect(parseWhitelistInput('/school/stanford')).toEqual({
-      id: 'school/stanford',
-      label: 'school/stanford',
-      kind: 'slug',
+    expect(parseWhitelistInput('Grace   Hopper')).toEqual({
+      id: 'name:grace hopper',
+      label: 'Grace Hopper',
+      kind: 'name',
     });
-    expect(parseWhitelistInput('Grace Hopper')).toBeNull();
     expect(parseWhitelistInput('   ')).toBeNull();
   });
 
-  it('deduplicates valid slug entries and drops legacy name entries', () => {
-    const cleaned = normalizeWhitelist([
-      { id: 'in/Alice', label: 'Alice', kind: 'slug' },
-      { id: 'IN/alice', label: 'Alice Dup', kind: 'slug' },
-      { id: 'name:bob smith', label: 'Bob Smith', kind: 'name' },
-      { id: 'in/bad"quote', label: 'Bad', kind: 'slug' },
+  it('matches slug or display name while blocking display-name spoofing on Promoted ads', () => {
+    const whitelist = normalizeWhitelist([
+      { id: 'in/alice', label: 'Alice', kind: 'slug' },
+      { id: 'name:alice engineer', label: 'Alice Engineer', kind: 'name' },
+      { id: 'in/alice', label: 'Dup', kind: 'slug' },
       { bad: true },
-      null,
     ]);
-    expect(cleaned).toEqual([{ id: 'in/alice', label: 'Alice', kind: 'slug' }]);
+    expect(whitelist).toHaveLength(2);
+
+    expect(
+      matchesWhitelist({ name: 'Alice', slug: 'in/alice', isPromoted: false }, whitelist)?.id
+    ).toBe('in/alice');
+    expect(
+      matchesWhitelist({ name: 'Alice Engineer', slug: null, isPromoted: false }, whitelist)?.id
+    ).toBe('name:alice engineer');
+    expect(
+      matchesWhitelist({ name: 'Alice Engineer', slug: null, isPromoted: true }, whitelist)
+    ).toBeNull();
+    expect(
+      matchesWhitelist(
+        { name: 'Alice Engineer', slug: 'in/alice', isPromoted: true },
+        whitelist
+      )?.id
+    ).toBe('in/alice');
+  });
+
+  it('creates whitelist entries from author metadata preferring canonical slugs', () => {
+    expect(createEntryFromAuthor('Alice Engineer', 'in/Alice-Engineer')).toEqual({
+      id: 'in/alice-engineer',
+      label: 'Alice Engineer (in/alice-engineer)',
+      kind: 'slug',
+    });
+    expect(createEntryFromAuthor('Bob Builder', null)).toEqual({
+      id: 'name:bob builder',
+      label: 'Bob Builder',
+      kind: 'name',
+    });
+    expect(createEntryFromAuthor(null, null)).toBeNull();
   });
 });

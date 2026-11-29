@@ -1,41 +1,76 @@
 /* ==========================================================================
-   Stop LI Slop — Zero-flash document_start rules & LinkedIn-matched UI
+   Stop LI Slop — Zero-flash document_start rules & Skeleton-Overlay UI
    In-page UI follows LinkedIn's page theme ([data-sls-page-theme]), never OS theme.
    ========================================================================== */
 
-/* 1. Full Block on Home Feed: zero-flash hide of algorithmic feed streams */
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="mainFeed"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="MainFeed"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="FeedType_MAIN_FEED"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-view-name="feed-container"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] .scaffold-finite-scroll[data-finite-scroll-hotkey-context="FEED"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] main.scaffold-layout__main .scaffold-finite-scroll,
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] main.scaffold-layout__main [role="feed"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[role="feed"],
+/* 1. Full Block on Home Feed: zero-flash hide of algorithmic feed streams (preserves share-box) */
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="mainFeed"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="MainFeed"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="FeedType_MAIN_FEED"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-view-name="feed-container"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] section[data-view-name="feed-container"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] #feed-container:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] main .feed-container:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="feed-container"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] .scaffold-finite-scroll[data-finite-scroll-hotkey-context="FEED"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] main.scaffold-layout__main .scaffold-finite-scroll:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] main.scaffold-layout__main [role="feed"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[role="feed"]:not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
 html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-view-name="feed-full-update"],
 html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="main-feed-activity-card"],
 html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-finite-scroll-hotkey-item],
 html[data-sls-route="home-feed"][data-sls-mode="full-block"] .occludable-update,
 html[data-sls-route="home-feed"][data-sls-mode="full-block"] .feed-shared-update-v2,
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article.feed-card,
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-activity-urn],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-urn^="urn:li:activity:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-urn^="urn:li:aggregate:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-urn^="urn:li:ugcPost:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-urn^="urn:li:share:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-id^="urn:li:activity:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] article[data-id^="urn:li:aggregate:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-urn^="urn:li:activity:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-urn^="urn:li:aggregate:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-urn^="urn:li:ugcPost:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-urn^="urn:li:share:"],
 html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-id^="urn:li:activity:"],
-html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-id^="urn:li:aggregate:"] {
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] div[data-id^="urn:li:aggregate:"],
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [data-testid="mainFeed"] [role="listitem"]:has(a[href*="/in/"], a[href*="/company/"], a[href*="/school/"], button[aria-label*="Like" i], button[aria-label*="Reaction" i]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="MainFeed"] [role="listitem"]:has(a[href*="/in/"], a[href*="/company/"], a[href*="/school/"], button[aria-label*="Like" i], button[aria-label*="Reaction" i]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [componentkey*="FeedType_MAIN_FEED"] [role="listitem"]:has(a[href*="/in/"], a[href*="/company/"], a[href*="/school/"], button[aria-label*="Like" i], button[aria-label*="Reaction" i]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="full-block"] [role="feed"] [role="listitem"]:has(a[href*="/in/"], a[href*="/company/"], a[href*="/school/"], button[aria-label*="Like" i], button[aria-label*="Reaction" i]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)) {
   display: none !important;
 }
 
-/* 2. Per-post gate pre-paint shield (prevents infinite scroll flash before JS wraps card) */
+/* 2. Per-post gate pre-paint shield (prevents infinite scroll flash before JS attaches overlay) */
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] [data-view-name="feed-full-update"]:not([data-sls-gated]),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] [data-testid="main-feed-activity-card"]:not([data-sls-gated]),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] [data-finite-scroll-hotkey-item]:not([data-sls-gated]),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] .occludable-update:not([data-sls-gated]),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] .feed-shared-update-v2:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article.feed-card:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-activity-urn]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-urn^="urn:li:activity:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-urn^="urn:li:aggregate:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-urn^="urn:li:ugcPost:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-urn^="urn:li:share:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-id^="urn:li:activity:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] article[data-id^="urn:li:aggregate:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-urn^="urn:li:activity:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-urn^="urn:li:aggregate:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-urn^="urn:li:ugcPost:"]:not([data-sls-gated]),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-urn^="urn:li:share:"]:not([data-sls-gated]),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-id^="urn:li:activity:"]:not([data-sls-gated]),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] div[data-id^="urn:li:aggregate:"]:not([data-sls-gated]),
-html[data-sls-route="home-feed"][data-sls-mode="per-post"] [data-testid="mainFeed"] [role="listitem"]:not([data-sls-gated]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
-html[data-sls-route="home-feed"][data-sls-mode="per-post"] [componentkey*="MainFeed"] [role="listitem"]:not([data-sls-gated]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
-html[data-sls-route="home-feed"][data-sls-mode="per-post"] [componentkey*="FeedType_MAIN_FEED"] [role="listitem"]:not([data-sls-gated]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
-html[data-sls-route="home-feed"][data-sls-mode="per-post"] [role="feed"] [role="listitem"]:not([data-sls-gated]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)) {
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] [data-testid="mainFeed"] [role="listitem"]:not([data-sls-gated]):not([data-sls-ui="true"]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] [componentkey*="MainFeed"] [role="listitem"]:not([data-sls-gated]):not([data-sls-ui="true"]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] [componentkey*="FeedType_MAIN_FEED"] [role="listitem"]:not([data-sls-gated]):not([data-sls-ui="true"]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] [role="feed"] [role="listitem"]:not([data-sls-gated]):not([data-sls-ui="true"]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] #feed-container > article:not([data-sls-gated]):not([data-sls-ui="true"]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)),
+html[data-sls-route="home-feed"][data-sls-mode="per-post"] section[data-view-name="feed-container"] > article:not([data-sls-gated]):not([data-sls-ui="true"]):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)) {
   visibility: hidden !important;
-  max-height: 48px !important;
+  min-height: 168px !important;
+  max-height: 210px !important;
   overflow: hidden !important;
 }
 
@@ -45,20 +80,32 @@ html[data-sls-route="notifications"][data-sls-gate-notifs="true"] div.nt-card:no
 html[data-sls-route="notifications"][data-sls-gate-notifs="true"] li.nt-card-list__item:not([data-sls-gated]),
 html[data-sls-route="notifications"][data-sls-gate-notifs="true"] [data-id*="urn:li:fsd_notificationCard"]:not([data-sls-gated]),
 html[data-sls-route="notifications"][data-sls-gate-notifs="true"] [data-view-name*="notification-card"]:not([data-sls-gated]),
-html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="list"] > [role="listitem"]:not([data-sls-gated]) {
+html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="list"] > [role="listitem"]:not([data-sls-gated]):not([data-sls-ui="true"]) {
   visibility: hidden !important;
-  max-height: 48px !important;
+  min-height: 80px !important;
+  max-height: 104px !important;
   overflow: hidden !important;
 }
 
-/* 4. Non-destructive collapse of gated cards (preserves LinkedIn native DOM inside) */
-[data-sls-gated="collapsed"] > :not([data-sls-ui="true"]) {
-  display: none !important;
+/* 4. Non-destructive Skeleton Overlay collapse (preserves LinkedIn native DOM inside) */
+[data-sls-gated="collapsed"] {
+  position: relative !important;
+  overflow: hidden !important;
+  min-height: 168px !important;
+  max-height: 210px !important;
+  border-radius: 8px;
 }
 
-[data-sls-gated="collapsed"] {
-  height: auto !important;
-  min-height: 0 !important;
+[data-sls-gated="collapsed"][data-sls-kind="notification"] {
+  min-height: 80px !important;
+  max-height: 104px !important;
+}
+
+[data-sls-gated="collapsed"] > :not([data-sls-ui="true"]) {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  user-select: none !important;
 }
 
 /* 5. Right-rail & Puzzles distraction hiding (Puzzles works independently of News) */
@@ -92,7 +139,7 @@ html,
 html[data-sls-page-theme="light"] {
   --sls-surface: var(--color-background-container, #ffffff);
   --sls-surface-subtle: var(--color-background-canvas, #f4f2ee);
-  --sls-border: var(--color-border-faint, rgba(140, 140, 140, 0.2));
+  --sls-border: var(--color-border-faint, rgba(140, 140, 140, 0.22));
   --sls-text: var(--color-text, rgba(0, 0, 0, 0.9));
   --sls-text-muted: var(--color-text-low-emphasis, rgba(0, 0, 0, 0.6));
   --sls-accent: #0a66c2;
@@ -104,6 +151,11 @@ html[data-sls-page-theme="light"] {
   --sls-amber: #915907;
   --sls-amber-tint: rgba(145, 89, 7, 0.1);
   --sls-neutral-tint: rgba(140, 140, 140, 0.14);
+  --sls-skel-base: rgba(140, 140, 140, 0.14);
+  --sls-skel-shine: rgba(255, 255, 255, 0.65);
+  --sls-scrim: rgba(244, 242, 238, 0.56);
+  --sls-overlay-card-bg: rgba(255, 255, 255, 0.94);
+  --sls-overlay-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 html[data-sls-page-theme="dark"] {
@@ -121,9 +173,210 @@ html[data-sls-page-theme="dark"] {
   --sls-amber: #e7a33e;
   --sls-amber-tint: rgba(231, 163, 62, 0.16);
   --sls-neutral-tint: rgba(255, 255, 255, 0.1);
+  --sls-skel-base: rgba(255, 255, 255, 0.08);
+  --sls-skel-shine: rgba(255, 255, 255, 0.16);
+  --sls-scrim: rgba(18, 21, 25, 0.62);
+  --sls-overlay-card-bg: rgba(27, 31, 35, 0.94);
+  --sls-overlay-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
 }
 
-/* 7. Extension UI components (Gate Bar + Compact Full-Block Card) */
+/* 7. Skeleton Overlay & Open Top Bar UI */
+@keyframes sls-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.sls-gate-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--sls-border);
+  background: var(--sls-surface);
+  color: var(--sls-text);
+  font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sls-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  pointer-events: none;
+}
+
+.sls-skeleton-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sls-skel-avatar,
+.sls-skel-line,
+.sls-skel-pill {
+  background: linear-gradient(
+    90deg,
+    var(--sls-skel-base) 25%,
+    var(--sls-skel-shine) 50%,
+    var(--sls-skel-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: sls-shimmer 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sls-skel-avatar,
+  .sls-skel-line,
+  .sls-skel-pill {
+    animation: none;
+    background: var(--sls-skel-base);
+  }
+}
+
+.sls-skel-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sls-skel-header-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sls-skel-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.sls-skel-name {
+  width: 42%;
+  max-width: 170px;
+  height: 11px;
+}
+
+.sls-skel-sub {
+  width: 28%;
+  max-width: 110px;
+  height: 9px;
+}
+
+.sls-skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sls-skel-w95 {
+  width: 95%;
+}
+
+.sls-skel-w85 {
+  width: 85%;
+}
+
+.sls-skel-w75 {
+  width: 75%;
+}
+
+.sls-skel-w60 {
+  width: 60%;
+}
+
+.sls-skeleton-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.sls-skel-pill {
+  display: inline-block;
+  width: 58px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+.sls-overlay-scrim {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: var(--sls-scrim);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.sls-overlay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  max-width: min(340px, 100%);
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--sls-border);
+  background: var(--sls-overlay-card-bg);
+  box-shadow: var(--sls-overlay-shadow);
+  box-sizing: border-box;
+}
+
+.sls-overlay-card .sls-gate-meta {
+  justify-content: center;
+}
+
+.sls-overlay-card .sls-gate-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Compact horizontal overlay for notification cards */
+[data-sls-kind="notification"] > .sls-gate-overlay {
+  padding: 10px 14px;
+}
+
+[data-sls-kind="notification"] .sls-skel-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+[data-sls-kind="notification"] .sls-overlay-scrim {
+  padding: 8px 12px;
+}
+
+[data-sls-kind="notification"] .sls-overlay-card {
+  flex-direction: row;
+  justify-content: space-between;
+  text-align: left;
+  max-width: 100%;
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+[data-sls-kind="notification"] .sls-overlay-card .sls-gate-meta {
+  justify-content: flex-start;
+}
+
 .sls-gate-bar {
   display: flex;
   align-items: center;
@@ -134,7 +387,7 @@ html[data-sls-page-theme="dark"] {
   width: 100%;
   border-radius: 8px;
   border: 1px solid var(--sls-border);
-  background: var(--sls-surface);
+  background: var(--sls-surface-subtle);
   color: var(--sls-text);
   font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 13px;
@@ -146,7 +399,6 @@ html[data-sls-page-theme="dark"] {
   margin-bottom: 8px;
   border-bottom-left-radius: 4px;
   border-bottom-right-radius: 4px;
-  background: var(--sls-surface-subtle);
 }
 
 .sls-gate-meta {
@@ -159,11 +411,12 @@ html[data-sls-page-theme="dark"] {
 
 .sls-gate-title {
   font-weight: 600;
+  font-size: 13px;
   color: var(--sls-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 320px;
+  max-width: 260px;
 }
 
 .sls-unread-dot {

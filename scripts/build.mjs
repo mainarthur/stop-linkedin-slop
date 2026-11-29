@@ -12,6 +12,10 @@ const firefoxDir = path.join(distDir, 'firefox');
 
 function copyStaticAssets(targetDir) {
   fs.copyFileSync(
+    path.join(rootDir, 'src/content/content.css'),
+    path.join(targetDir, 'content.css')
+  );
+  fs.copyFileSync(
     path.join(rootDir, 'src/popup/popup.html'),
     path.join(targetDir, 'popup.html')
   );
@@ -78,6 +82,11 @@ async function bundleEntrypoints(targetDir) {
       ...common,
       entryPoints: [path.join(rootDir, 'src/background/index.ts')],
       outfile: path.join(targetDir, 'background.js'),
+    }),
+    esbuild.build({
+      ...common,
+      entryPoints: [path.join(rootDir, 'src/content/index.ts')],
+      outfile: path.join(targetDir, 'content.js'),
     }),
     esbuild.build({
       ...common,

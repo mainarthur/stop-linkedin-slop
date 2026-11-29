@@ -305,3 +305,9 @@ code {
     color: #f87171;
   }
 }
+
+@media (max-width: 360px) {
+  body {
+    width: 100%;
+  }
+}

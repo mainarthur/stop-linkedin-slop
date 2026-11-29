@@ -1,10 +1,13 @@
 import { onStorageChanged, storageGet, storageSet } from './browser-api';
 import { WhitelistEntry, normalizeWhitelist } from './whitelist';
 
-export type BlockingMode = 'full-block' | 'whitelist-only' | 'off';
+export type BlockingMode = 'full-block' | 'per-post' | 'off';
 
 export interface ExtensionSettings {
   mode: BlockingMode;
+  gateNotificationsInPerPost: boolean;
+  gateNotificationsInFullBlock: boolean;
+  hideAuthorNames: boolean;
   hideNews: boolean;
   hidePuzzles: boolean;
   hideSidebarRecommendations: boolean;
@@ -15,6 +18,9 @@ export const STORAGE_KEY = 'sls_settings';
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   mode: 'full-block',
+  gateNotificationsInPerPost: true,
+  gateNotificationsInFullBlock: false,
+  hideAuthorNames: false,
   hideNews: true,
   hidePuzzles: true,
   hideSidebarRecommendations: true,
@@ -22,12 +28,12 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
 };
 
 function normalizeMode(value: unknown): BlockingMode {
-  if (value === 'full-block' || value === 'whitelist-only' || value === 'off') {
+  if (value === 'full-block' || value === 'per-post' || value === 'off') {
     return value;
   }
-  // Migrate legacy 'per-post' mode cleanly to 'whitelist-only'.
-  if (value === 'per-post') {
-    return 'whitelist-only';
+  // Migrate pure-CSS 'whitelist-only' mode cleanly back to 'per-post'.
+  if (value === 'whitelist-only') {
+    return 'per-post';
   }
   return DEFAULT_SETTINGS.mode;
 }
@@ -39,6 +45,18 @@ export function normalizeSettings(raw: unknown): ExtensionSettings {
   const obj = raw as Partial<ExtensionSettings>;
   return {
     mode: normalizeMode(obj.mode),
+    gateNotificationsInPerPost:
+      typeof obj.gateNotificationsInPerPost === 'boolean'
+        ? obj.gateNotificationsInPerPost
+        : DEFAULT_SETTINGS.gateNotificationsInPerPost,
+    gateNotificationsInFullBlock:
+      typeof obj.gateNotificationsInFullBlock === 'boolean'
+        ? obj.gateNotificationsInFullBlock
+        : DEFAULT_SETTINGS.gateNotificationsInFullBlock,
+    hideAuthorNames:
+      typeof obj.hideAuthorNames === 'boolean'
+        ? obj.hideAuthorNames
+        : DEFAULT_SETTINGS.hideAuthorNames,
     hideNews:
       typeof obj.hideNews === 'boolean' ? obj.hideNews : DEFAULT_SETTINGS.hideNews,
     hidePuzzles:
@@ -73,4 +91,14 @@ export function subscribeSettings(
       callback(normalizeSettings(changes[STORAGE_KEY].newValue));
     }
   });
+}
+
+export function shouldGateNotifications(settings: ExtensionSettings): boolean {
+  if (settings.mode === 'per-post') {
+    return settings.gateNotificationsInPerPost;
+  }
+  if (settings.mode === 'full-block') {
+    return settings.gateNotificationsInFullBlock;
+  }
+  return false;
 }

@@ -174,19 +174,19 @@ async function launchWithExtension(): Promise<{
   return { context, extensionId: id };
 }
 
-test.describe('Stop LI Slop Pure-CSS Chrome MV3 Extension E2E', () => {
-  test('Pure CSS Full Block, zero DOM injection, zero DNR, Whitelist-only mode, independent News/Puzzles, and Off mode', async () => {
+test.describe('Stop LI Slop Skeleton-Overlay MV3 Extension E2E', () => {
+  test('Full Block, zero DNR, Skeleton-Overlay Per-post gate (Show/Hide/+ Whitelist), independent News/Puzzles, and Off mode', async () => {
     const { context, extensionId } = await launchWithExtension();
     try {
       await setupLinkedInRoutes(context);
       const page: Page = context.pages()[0] ?? (await context.newPage());
 
-      // 1. Default Full Block on /feed/ via pure USER CSS (zero injected DOM, zero network blocking)
-      await test.step('Pure CSS Full Block on /feed/ without DOM injection or API blocking', async () => {
+      // 1. Default Full Block on /feed/ shows compact placeholder, hides posts, zero DNR
+      await test.step('Full Block on /feed/ shows placeholder and leaves API unblocked', async () => {
         await page.goto('https://www.linkedin.com/feed/');
         await expect(page.locator('#start-post-btn')).toBeVisible();
         await expect(page.locator('#msg-overlay')).toBeVisible();
-        await expect(page.locator('[data-sls-ui]')).toHaveCount(0);
+        await expect(page.locator('.sls-placeholder-card')).toBeVisible();
 
         await expect(page.locator('#post-alice')).toBeHidden();
         await expect(page.locator('#post-ad')).toBeHidden();
@@ -224,21 +224,37 @@ test.describe('Stop LI Slop Pure-CSS Chrome MV3 Extension E2E', () => {
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });
 
-      // 3. Switch via popup to Whitelist-only mode & add Alice's profile URL
+      // 3. Switch via popup to Per-post gate & verify Skeleton Overlay Show/Hide/+ Whitelist
       const popupPage = await context.newPage();
-      await test.step('Pure CSS Whitelist-only mode shows only whitelisted slugs', async () => {
+      await test.step('Per-post gate renders skeleton overlays with Show, Hide, and + Whitelist', async () => {
         await page.goto('https://www.linkedin.com/feed/');
         await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
 
-        await popupPage.locator('.seg-btn[data-mode="whitelist-only"]').click();
-        await popupPage.locator('#whitelist-input').fill('https://www.linkedin.com/in/alice-engineer/');
-        await popupPage.locator('#whitelist-form button[type="submit"]').click();
-        await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
+        await popupPage.locator('.seg-btn[data-mode="per-post"]').click();
 
-        await expect(page.locator('#start-post-btn')).toBeVisible();
-        await expect(page.locator('#post-alice')).toBeVisible();
-        await expect(page.locator('#post-ad')).toBeHidden();
-        await expect(page.locator('#sdui-post-103')).toBeHidden();
+        const aliceOverlay = page.locator('#post-alice > .sls-gate-overlay');
+        await expect(aliceOverlay).toBeVisible();
+        await expect(aliceOverlay.locator('.sls-skeleton')).toBeVisible();
+        await expect(page.locator('#post-alice .update-components-text')).toBeHidden();
+        await expect(page.locator('#post-ad > .sls-gate-overlay')).toBeVisible();
+        await expect(page.locator('#sdui-post-103 > .sls-gate-overlay')).toBeVisible();
+
+        // Click Show -> opens native post with slim top bar & Hide button
+        await aliceOverlay.locator('.sls-btn-open').click();
+        await expect(page.locator('#post-alice .update-components-text')).toBeVisible();
+        const aliceBar = page.locator('#post-alice > .sls-gate-bar');
+        await expect(aliceBar).toBeVisible();
+
+        // Click Hide -> restores skeleton overlay
+        await aliceBar.locator('.sls-btn-hide').click();
+        await expect(aliceOverlay).toBeVisible();
+        await expect(page.locator('#post-alice .update-components-text')).toBeHidden();
+
+        // Click + Whitelist on SDUI post -> auto-opens and persists in popup
+        await page.locator('#sdui-post-103 > .sls-gate-overlay .sls-btn-whitelist').click();
+        await expect(page.locator('#sdui-post-103 ._hashed_body')).toBeVisible();
+        await expect(page.locator('#sdui-post-103 > .sls-gate-bar .sls-badge-whitelisted')).toBeVisible();
+        await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
       });
 
       // 4. Independent News vs Puzzles toggles (even when Puzzles is nested inside #feed-news-module)
@@ -253,12 +269,13 @@ test.describe('Stop LI Slop Pure-CSS Chrome MV3 Extension E2E', () => {
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });
 
-      // 5. Off mode restores all posts & widgets cleanly
-      await test.step('Off mode removes all injected CSS', async () => {
+      // 5. Off mode removes all overlays/bars & reveals native posts
+      await test.step('Off mode removes all overlays and bars', async () => {
         await popupPage.locator('.seg-btn[data-mode="off"]').click();
-        await expect(page.locator('#post-alice')).toBeVisible();
-        await expect(page.locator('#post-ad')).toBeVisible();
-        await expect(page.locator('#sdui-post-103')).toBeVisible();
+        await expect(page.locator('[data-sls-ui="true"]')).toHaveCount(0);
+        await expect(page.locator('#post-alice .update-components-text')).toBeVisible();
+        await expect(page.locator('#post-ad .feed-shared-update-v2__description')).toBeVisible();
+        await expect(page.locator('#sdui-post-103 ._hashed_body')).toBeVisible();
         await expect(page.locator('#feed-news-module .news-list')).toBeVisible();
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });

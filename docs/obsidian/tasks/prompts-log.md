@@ -31,3 +31,8 @@ status: active
 - **Prompt Summary:** Make hiding 100% pure CSS to avoid breaking Terms of Usage (no DNR network blocking, no content scripts, no DOM scraping/injection).
 - **Changes Made:** Executed `/adr-review`, created `ADR-005` superseding `ADR-002`–`ADR-004`, implemented `src/shared/css-builder.ts`, migrated `src/background/index.ts` to `scripting.insertCSS` / `removeCSS` (`origin: 'USER'`), updated `src/manifest.base.json` & `scripts/build.mjs` (`storage` + `scripting` only), updated popup to `Full Block / Whitelist only / Off` with CSS-safe slug validation, and rewrote unit + E2E tests.
 - **Outcome / Verification:** Code, tests, and memdoc vault updated in `/home/master/stop-linkedin-slop`; awaiting local cleanup & `npm run verify`.
+
+## 2026-11-29 — Restore Per-Post Gate with Skeleton Overlay & Mobile Support (ADR-006)
+- **Prompt Summary:** Restore per-post `Show` / `Hide` and `+ Whitelist` buttons with a skeleton overlay look, zero network interception, mobile LinkedIn support, and publish `v1.1.0`.
+- **Changes Made:** Restored `content_scripts` (`content.js` + `content.css` at `document_start`) with `storage` permission only, redesigned `src/content/gate.ts` and `src/content/content.css` with an animated skeleton overlay and frosted `Show` / `+ Whitelist` scrim, added mobile LinkedIn selectors and `/mwlite/` slug extraction, updated popup and settings (`per-post`), recorded `ADR-006`, and updated unit & Playwright E2E tests.
+- **Outcome / Verification:** Verified via `npm run verify` and `npm run package`; published `v1.1.0`.

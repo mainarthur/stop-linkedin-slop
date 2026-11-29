@@ -56,9 +56,9 @@ To publish a GitHub Release via `.github/workflows/release.yml`:
 3. Select `dist/firefox/manifest.json`
 
 ## Modes & Controls
-- **Full Block (default)**: Hides all `/feed/` posts via pure CSS `USER` stylesheet while keeping *"Start a post"*, search, messaging, notifications, jobs, profiles, and direct post URLs working.
-- **Whitelist only**: Hides every `/feed/` post except those matching a whitelisted canonical LinkedIn profile/company/school slug (`in/<slug>`, `company/<slug>`, `school/<slug>`).
-- **Off**: Removes all injected stylesheets.
+- **Full Block (default)**: Hides all `/feed/` posts via CSS while keeping *"Start a post"*, search, messaging, notifications, jobs, profiles, and direct post URLs working.
+- **Per-post gate**: Covers each feed post (and optionally notifications) with a non-destructive skeleton overlay featuring **Show** / **Hide** and **+ Whitelist** buttons; whitelisted authors/companies open automatically.
+- **Off**: Pauses all blocking and removes overlays.
 - **Right-rail & Puzzles toggles**: Independently hide **LinkedIn News**, **"Add to your feed" & Sidebar Ads**, and **Puzzles & Games** (direct `/games/` pages stay playable).
 
 See [[docs/Architecture|Architecture Overview]] for implementation details.

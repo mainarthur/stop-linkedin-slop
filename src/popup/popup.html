@@ -11,7 +11,7 @@
       <header class="popup-header">
         <div>
           <h1 class="popup-title">Stop LI Slop</h1>
-          <p class="popup-subtitle">Pure-CSS feed control without breaking LinkedIn</p>
+          <p class="popup-subtitle">Feed control without breaking LinkedIn</p>
         </div>
         <span id="mode-pill" class="mode-pill">Full Block</span>
       </header>
@@ -33,9 +33,9 @@
             class="seg-btn"
             role="radio"
             aria-checked="false"
-            data-mode="whitelist-only"
+            data-mode="per-post"
           >
-            Whitelist only
+            Per-post gate
           </button>
           <button
             type="button"
@@ -48,8 +48,24 @@
           </button>
         </div>
         <p id="mode-hint" class="hint-text">
-          Hides all home feed posts via CSS while keeping search, messaging, notifications, jobs, and profiles working.
+          Hides all home feed posts while keeping search, messaging, notifications, jobs, and profiles working.
         </p>
+      </section>
+
+      <section class="section">
+        <div class="section-label">Gate &amp; Privacy</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-gate-notifs-per-post" />
+          <span>Gate notifications (Per-post mode)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-gate-notifs-full" />
+          <span>Gate notifications (Full Block mode)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-hide-authors" />
+          <span>Hide author names on overlays</span>
+        </label>
       </section>
 
       <section class="section">
@@ -74,24 +90,24 @@
       </section>
 
       <section class="section">
-        <div class="section-label">Author Whitelist (Whitelist-only mode)</div>
+        <div class="section-label">Author Whitelist (Per-post gate)</div>
         <form id="whitelist-form" class="whitelist-form">
           <input
             id="whitelist-input"
             type="text"
-            placeholder="in/slug, company/slug, or profile URL"
-            aria-label="Whitelist LinkedIn profile or company URL"
+            placeholder="Name, in/slug, company/slug, or profile URL"
+            aria-label="Whitelist LinkedIn author or profile URL"
           />
           <button type="submit" class="add-btn">Add</button>
         </form>
         <p id="whitelist-error" class="error-text" hidden></p>
         <div id="whitelist-list" class="whitelist-list"></div>
         <p id="whitelist-empty" class="hint-text">
-          Add a LinkedIn URL or slug (e.g. <code>in/alice</code> or <code>company/acme</code>) to show only those authors in Whitelist-only mode.
+          Add a name, slug (<code>in/alice</code>), or profile URL — or tap <code>+ Whitelist</code> on any post.
         </p>
       </section>
 
-      <p class="footer-note">Pure CSS User Stylesheets · Zero page scripts or network blocking</p>
+      <p class="footer-note">Skeleton-overlay gate · Zero network interception</p>
     </main>
     <script src="popup.js"></script>
   </body>

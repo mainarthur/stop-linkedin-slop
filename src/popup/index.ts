@@ -9,16 +9,16 @@ import { parseWhitelistInput } from '../shared/whitelist';
 
 const MODE_LABELS: Record<BlockingMode, string> = {
   'full-block': 'Full Block',
-  'whitelist-only': 'Whitelist only',
+  'per-post': 'Per-post gate',
   off: 'Off',
 };
 
 const MODE_HINTS: Record<BlockingMode, string> = {
   'full-block':
-    'Hides all home feed posts via CSS while keeping search, messaging, notifications, jobs, and profiles working.',
-  'whitelist-only':
-    'Hides every home feed post except authors matching your slug whitelist below.',
-  off: 'All Stop LI Slop stylesheets are paused.',
+    'Hides all home feed posts while keeping search, messaging, notifications, jobs, and profiles working.',
+  'per-post':
+    'Covers each post with a skeleton overlay and Show / Hide + Whitelist buttons; whitelisted authors open automatically.',
+  off: 'All Stop LI Slop blockers and overlays are paused.',
 };
 
 export class PopupController {
@@ -52,6 +52,9 @@ export class PopupController {
       });
     });
 
+    this.bindCheckbox('opt-gate-notifs-per-post', 'gateNotificationsInPerPost');
+    this.bindCheckbox('opt-gate-notifs-full', 'gateNotificationsInFullBlock');
+    this.bindCheckbox('opt-hide-authors', 'hideAuthorNames');
     this.bindCheckbox('opt-hide-news', 'hideNews');
     this.bindCheckbox('opt-hide-puzzles', 'hidePuzzles');
     this.bindCheckbox('opt-hide-recs', 'hideSidebarRecommendations');
@@ -74,7 +77,7 @@ export class PopupController {
       if (!entry) {
         if (errorEl) {
           errorEl.textContent =
-            'Enter a LinkedIn profile/company URL or slug (e.g. in/jane-doe or company/acme).';
+            'Enter an author name, slug (e.g. in/jane-doe), or LinkedIn profile URL.';
           errorEl.hidden = false;
         }
         return;
@@ -124,6 +127,9 @@ export class PopupController {
       btn.setAttribute('aria-checked', checked ? 'true' : 'false');
     });
 
+    this.setCheckbox('opt-gate-notifs-per-post', this.settings.gateNotificationsInPerPost);
+    this.setCheckbox('opt-gate-notifs-full', this.settings.gateNotificationsInFullBlock);
+    this.setCheckbox('opt-hide-authors', this.settings.hideAuthorNames);
     this.setCheckbox('opt-hide-news', this.settings.hideNews);
     this.setCheckbox('opt-hide-puzzles', this.settings.hidePuzzles);
     this.setCheckbox('opt-hide-recs', this.settings.hideSidebarRecommendations);

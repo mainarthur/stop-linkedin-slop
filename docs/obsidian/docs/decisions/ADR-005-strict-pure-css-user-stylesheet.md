@@ -3,14 +3,14 @@ tags: [docs, adr, decisions, css]
 created: 2026-11-29
 updated: 2026-11-29
 category: adr
-status: Accepted
+status: Superseded
 supersedes: "[[docs/decisions/ADR-002-layered-feed-blocking-strategy]], [[docs/decisions/ADR-003-non-destructive-per-post-and-notification-gate]], [[docs/decisions/ADR-004-author-whitelist-in-per-post-gate]]"
-superseded_by: null
+superseded_by: "[[docs/decisions/ADR-006-skeleton-overlay-per-post-gate]]"
 ---
 # ADR-005: Strict Pure-CSS User Stylesheets
 
 - **Date:** 2026-11-29
-- **Status:** Accepted (supersedes [[docs/decisions/ADR-002-layered-feed-blocking-strategy|ADR-002]], [[docs/decisions/ADR-003-non-destructive-per-post-and-notification-gate|ADR-003]], [[docs/decisions/ADR-004-author-whitelist-in-per-post-gate|ADR-004]])
+- **Status:** Superseded by [[docs/decisions/ADR-006-skeleton-overlay-per-post-gate|ADR-006]] (previously superseded [[docs/decisions/ADR-002-layered-feed-blocking-strategy|ADR-002]], [[docs/decisions/ADR-003-non-destructive-per-post-and-notification-gate|ADR-003]], [[docs/decisions/ADR-004-author-whitelist-in-per-post-gate|ADR-004]])
 - **Deciders:** User + Architecture Review
 
 ## Context & Problem Statement

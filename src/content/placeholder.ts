@@ -31,7 +31,7 @@ export function syncFullBlockPlaceholder(
   if (!mainEl) return;
 
   const card = existing ?? doc.createElement('section');
-  const stateKey = settings.networkBlocking ? 'net-1' : 'net-0';
+  const stateKey = 'full-block';
 
   if (!existing) {
     card.className = 'sls-placeholder-card';
@@ -54,9 +54,7 @@ export function syncFullBlockPlaceholder(
 
     const meta = doc.createElement('span');
     meta.className = 'sls-placeholder-meta';
-    meta.textContent = settings.networkBlocking
-      ? 'Network blocked · Search, messaging, and profiles active'
-      : 'Search, messaging, and profiles active';
+    meta.textContent = 'Search, messaging, and profiles stay active';
     info.appendChild(meta);
 
     const actions = doc.createElement('div');

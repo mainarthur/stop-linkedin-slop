@@ -1,14 +1,27 @@
 {
   "manifest_version": 3,
   "name": "Stop LI Slop",
-  "version": "1.0.0",
-  "description": "Pure-CSS LinkedIn feed blocker for Chrome and Firefox. Zero page scripts or network interception — hides the feed, news, puzzles, and ads via User Stylesheets.",
+  "version": "1.1.0",
+  "description": "LinkedIn feed blocker and skeleton-overlay per-post gate for Chrome and Firefox. Zero network interception — keeps messaging, notifications, jobs, profiles, and direct posts working.",
   "permissions": [
-    "storage",
-    "scripting"
+    "storage"
   ],
   "host_permissions": [
     "https://*.linkedin.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.linkedin.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_start"
+    }
   ],
   "action": {
     "default_popup": "popup.html",

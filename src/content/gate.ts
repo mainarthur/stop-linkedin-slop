@@ -185,8 +185,10 @@ export class GateController {
   }
 
   public clearAllGates(root: ParentNode): void {
-    const bars = root.querySelectorAll<HTMLElement>('.sls-gate-bar[data-sls-ui="true"]');
-    bars.forEach((bar) => bar.remove());
+    const shells = root.querySelectorAll<HTMLElement>(
+      '.sls-gate-shell[data-sls-ui="true"], .sls-gate-bar[data-sls-ui="true"], .sls-gate-overlay[data-sls-ui="true"]'
+    );
+    shells.forEach((shell) => shell.remove());
     const gated = root.querySelectorAll<HTMLElement>('[data-sls-gated]');
     gated.forEach((el) => {
       el.removeAttribute('data-sls-gated');
@@ -194,9 +196,12 @@ export class GateController {
     });
   }
 
-  private renderGateBar(input: GateBarRenderInput): void {
+  private createMetaAndActions(
+    doc: Document,
+    shell: HTMLElement,
+    input: GateBarRenderInput
+  ): { metaWrap: HTMLElement; actionsWrap: HTMLElement } {
     const {
-      card,
       kind,
       state,
       displayLabel,
@@ -205,36 +210,7 @@ export class GateController {
       isUnread,
       isWhitelisted,
       whitelistEntry,
-      onToggleOpen,
-      onToggleWhitelist,
     } = input;
-
-    card.setAttribute('data-sls-gated', state);
-    card.setAttribute('data-sls-kind', kind);
-
-    const doc = card.ownerDocument;
-    let bar = Array.from(card.children).find(
-      (child): child is HTMLElement =>
-        child instanceof HTMLElement && child.classList.contains('sls-gate-bar')
-    );
-
-    if (!bar) {
-      bar = doc.createElement('div');
-      bar.className = 'sls-gate-bar';
-      bar.setAttribute('data-sls-ui', 'true');
-      card.prepend(bar);
-    }
-
-    this.barHandlers.set(bar, { onToggleOpen, onToggleWhitelist });
-
-    const sig = `${state}|${displayLabel}|${isPromoted}|${isRepost}|${isUnread}|${isWhitelisted}|${whitelistEntry?.id ?? ''}`;
-    if (bar.dataset.slsSig === sig) {
-      return;
-    }
-    bar.dataset.slsSig = sig;
-
-    // Build clean declarative contents (avoid innerHTML with dynamic author text).
-    bar.replaceChildren();
 
     const metaWrap = doc.createElement('div');
     metaWrap.className = 'sls-gate-meta';
@@ -273,7 +249,20 @@ export class GateController {
     const actionsWrap = doc.createElement('div');
     actionsWrap.className = 'sls-gate-actions';
 
-    if (whitelistEntry) {
+    const toggleBtn = doc.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className =
+      state === 'collapsed' ? 'sls-btn sls-btn-open' : 'sls-btn sls-btn-hide';
+    toggleBtn.setAttribute('aria-expanded', state === 'open' ? 'true' : 'false');
+    toggleBtn.textContent = state === 'collapsed' ? 'Show' : 'Hide';
+    toggleBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.barHandlers.get(shell)?.onToggleOpen();
+    });
+
+    const appendWhitelistButton = () => {
+      if (!whitelistEntry) return;
       const wlBtn = doc.createElement('button');
       wlBtn.type = 'button';
       wlBtn.className = isWhitelisted
@@ -284,25 +273,145 @@ export class GateController {
       wlBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        this.barHandlers.get(bar)?.onToggleWhitelist();
+        this.barHandlers.get(shell)?.onToggleWhitelist();
       });
       actionsWrap.appendChild(wlBtn);
+    };
+
+    if (state === 'collapsed') {
+      actionsWrap.appendChild(toggleBtn);
+      appendWhitelistButton();
+    } else {
+      appendWhitelistButton();
+      actionsWrap.appendChild(toggleBtn);
     }
 
-    const toggleBtn = doc.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className =
-      state === 'collapsed' ? 'sls-btn sls-btn-open' : 'sls-btn sls-btn-hide';
-    toggleBtn.setAttribute('aria-expanded', state === 'open' ? 'true' : 'false');
-    toggleBtn.textContent = state === 'collapsed' ? 'Open' : 'Hide';
-    toggleBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      this.barHandlers.get(bar)?.onToggleOpen();
-    });
-    actionsWrap.appendChild(toggleBtn);
+    if (kind === 'notification' && state === 'collapsed') {
+      actionsWrap.dataset.slsKind = 'notification';
+    }
 
-    bar.appendChild(metaWrap);
-    bar.appendChild(actionsWrap);
+    return { metaWrap, actionsWrap };
+  }
+
+  private buildSkeletonElement(doc: Document, kind: 'post' | 'notification'): HTMLElement {
+    const skeleton = doc.createElement('div');
+    skeleton.className = 'sls-skeleton';
+    skeleton.setAttribute('aria-hidden', 'true');
+
+    const header = doc.createElement('div');
+    header.className = 'sls-skeleton-header';
+
+    const avatar = doc.createElement('span');
+    avatar.className = 'sls-skel-avatar';
+
+    const headerLines = doc.createElement('div');
+    headerLines.className = 'sls-skel-header-lines';
+
+    const nameLine = doc.createElement('span');
+    nameLine.className = 'sls-skel-line sls-skel-name';
+
+    const subLine = doc.createElement('span');
+    subLine.className = 'sls-skel-line sls-skel-sub';
+
+    headerLines.appendChild(nameLine);
+    headerLines.appendChild(subLine);
+    header.appendChild(avatar);
+    header.appendChild(headerLines);
+    skeleton.appendChild(header);
+
+    const body = doc.createElement('div');
+    body.className = 'sls-skeleton-body';
+
+    const bodyWidths =
+      kind === 'post' ? ['sls-skel-w95', 'sls-skel-w85', 'sls-skel-w60'] : ['sls-skel-w75'];
+    for (const widthClass of bodyWidths) {
+      const line = doc.createElement('span');
+      line.className = `sls-skel-line ${widthClass}`;
+      body.appendChild(line);
+    }
+    skeleton.appendChild(body);
+
+    if (kind === 'post') {
+      const footer = doc.createElement('div');
+      footer.className = 'sls-skeleton-footer';
+      for (let i = 0; i < 3; i += 1) {
+        const pill = doc.createElement('span');
+        pill.className = 'sls-skel-pill';
+        footer.appendChild(pill);
+      }
+      skeleton.appendChild(footer);
+    }
+
+    return skeleton;
+  }
+
+  private renderGateBar(input: GateBarRenderInput): void {
+    const {
+      card,
+      kind,
+      state,
+      displayLabel,
+      isPromoted,
+      isRepost,
+      isUnread,
+      isWhitelisted,
+      whitelistEntry,
+      onToggleOpen,
+      onToggleWhitelist,
+    } = input;
+
+    card.setAttribute('data-sls-gated', state);
+    card.setAttribute('data-sls-kind', kind);
+
+    const doc = card.ownerDocument;
+    let shell = Array.from(card.children).find(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement &&
+        child.getAttribute('data-sls-ui') === 'true' &&
+        (child.classList.contains('sls-gate-shell') ||
+          child.classList.contains('sls-gate-bar') ||
+          child.classList.contains('sls-gate-overlay'))
+    );
+
+    if (!shell) {
+      shell = doc.createElement('div');
+      shell.setAttribute('data-sls-ui', 'true');
+      card.prepend(shell);
+    }
+
+    shell.className =
+      state === 'collapsed' ? 'sls-gate-shell sls-gate-overlay' : 'sls-gate-shell sls-gate-bar';
+
+    this.barHandlers.set(shell, { onToggleOpen, onToggleWhitelist });
+
+    const sig = `${kind}|${state}|${displayLabel}|${isPromoted}|${isRepost}|${isUnread}|${isWhitelisted}|${whitelistEntry?.id ?? ''}`;
+    if (shell.dataset.slsSig === sig) {
+      return;
+    }
+    shell.dataset.slsSig = sig;
+
+    // Build clean declarative contents (avoid innerHTML with dynamic author text).
+    shell.replaceChildren();
+
+    const { metaWrap, actionsWrap } = this.createMetaAndActions(doc, shell, input);
+
+    if (state === 'collapsed') {
+      const skeleton = this.buildSkeletonElement(doc, kind);
+      const scrim = doc.createElement('div');
+      scrim.className = 'sls-overlay-scrim';
+
+      const overlayCard = doc.createElement('div');
+      overlayCard.className = 'sls-overlay-card';
+      overlayCard.appendChild(metaWrap);
+      overlayCard.appendChild(actionsWrap);
+
+      scrim.appendChild(overlayCard);
+      shell.appendChild(skeleton);
+      shell.appendChild(scrim);
+      return;
+    }
+
+    shell.appendChild(metaWrap);
+    shell.appendChild(actionsWrap);
   }
 }

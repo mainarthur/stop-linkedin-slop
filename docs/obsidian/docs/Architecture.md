@@ -7,31 +7,38 @@ status: active
 ---
 # Architecture Overview
 
-**Stop LI Slop** is a cross-browser Manifest V3 extension targeting both **Google Chrome** and **Mozilla Firefox** using **strict 100% pure CSS `USER` stylesheets** (`scripting.insertCSS` / `scripting.removeCSS`).
+**Stop LI Slop** is a cross-browser Manifest V3 extension targeting **Google Chrome** and **Mozilla Firefox** (Desktop & Android) using `document_start` CSS + a non-destructive skeleton-overlay content script, with **zero network interception**.
 
 ## Design Goals
-1. **Zero page JS & zero network interception**: No `content_scripts`, no `MutationObserver`, no DOM scraping or injected HTML, and no `declarativeNetRequest` API interception.
-2. **Keep every non-feed LinkedIn feature working**: Top navigation, Search, Messaging, Jobs, Notifications, My Network, User/Company Profile pages (including Activity/Posts), *"Start a post"* composer, `/games/`, and direct post links (`/feed/update/...`, `/posts/...`, `/feed/?highlightedUpdateUrn=...`).
-3. **Pure-CSS Whitelist & Independent Right-Rail Toggles**: Uses standard CSS Selectors Level 4 (`:has()`, `:not()`) to allow canonical LinkedIn author/company slugs (`in/<slug>`, `company/<slug>`, `school/<slug>`) in **Whitelist only** mode and to decouple LinkedIn News from nested Puzzles & Games.
+1. **Zero network interception:** No `declarativeNetRequest` or Voyager API blocking (`storage` permission only + `https://*.linkedin.com/*` host access).
+2. **Keep every non-feed LinkedIn feature working:** Top navigation, Search, Messaging, Jobs, Notifications, My Network, User/Company Profile pages, *"Start a post"* composer, `/games/`, and direct post links (`/feed/update/...`, `/posts/...`, `/feed/?highlightedUpdateUrn=...`).
+3. **Non-destructive Skeleton-Overlay Gate:** In **Per-post gate** mode, posts and notifications are covered by an animated skeleton card + frosted scrim with **Show** and **+ Whitelist** controls (`Hide` when opened) on both desktop and mobile LinkedIn.
 
 ## Component Map
 
 ```text
 src/
 ├── shared/
-│   ├── browser-api.ts   # Unified Chrome/Firefox wrapper (storage + scripting.insertCSS/removeCSS + tabs)
-│   ├── css-builder.ts   # Deterministic pure USER CSS generator per route and settings
+│   ├── browser-api.ts   # Unified Chrome/Firefox wrapper (storage + action badge + runtime lifecycle)
 │   ├── routes.ts        # Route classifier ('home-feed' | 'notifications' | 'games' | 'other')
-│   ├── settings.ts      # Normalized settings, defaults, legacy 'per-post' -> 'whitelist-only' migration
-│   └── whitelist.ts     # CSS-safe LinkedIn slug extractor & normalizer
+│   ├── settings.ts      # Normalized settings, defaults, 'whitelist-only' -> 'per-post' migration
+│   └── whitelist.ts     # LinkedIn slug (/in, /company, /school, /mwlite/) & display-name matcher
+├── content/
+│   ├── content.css      # Zero-flash pre-paint shield, skeleton overlay, slim open bar, right-rail rules
+│   ├── gate.ts          # Non-destructive Skeleton Overlay / Open Bar gate controller
+│   ├── index.ts         # ContentEngine orchestrating routes, MutationObserver, and theme sync
+│   ├── placeholder.ts   # Compact Full Block banner card
+│   ├── right-rail.ts    # News, Puzzles, and Recommendations classifier & splitter
+│   ├── selectors.ts     # Desktop + Mobile LinkedIn feed/notification selectors & metadata extractors
+│   └── theme.ts         # Page-theme detector syncing [data-sls-page-theme]
 ├── background/
-│   └── index.ts         # Reactive tabs.onUpdated + storage.onChanged USER CSS lifecycle & badge sync
+│   └── index.ts         # MV3 badge sync worker (BLK / GATE / OFF)
 └── popup/
-    ├── popup.html       # 3-way mode switch (Full Block / Whitelist only / Off) & slug whitelist manager
+    ├── popup.html       # 3-way mode switch (Full Block / Per-post gate / Off), toggles & whitelist
     ├── popup.css        # LinkedIn Light/Dark design tokens following OS theme
     └── index.ts
 ```
 
 ## Related Decisions
 - [[docs/decisions/ADR-001-dual-target-mv3-architecture|ADR-001: Dual-Target MV3 Architecture]]
-- [[docs/decisions/ADR-005-strict-pure-css-user-stylesheet|ADR-005: Strict Pure-CSS User Stylesheets]]
+- [[docs/decisions/ADR-006-skeleton-overlay-per-post-gate|ADR-006: Skeleton-Overlay Per-Post Gate]]

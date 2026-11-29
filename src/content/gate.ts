@@ -62,6 +62,7 @@ function getNativeChildCount(card: HTMLElement): number {
 export class GateController {
   private readonly manuallyOpened = new Set<string>();
   private readonly manuallyHidden = new Set<string>();
+  private readonly countedHiddenPostKeys = new Set<string>();
   private readonly barHandlers = new WeakMap<HTMLElement, GateBarHandlers>();
   private readonly postMetaCache = new WeakMap<
     HTMLElement,
@@ -95,11 +96,20 @@ export class GateController {
     onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
     runGuarded: RunGuarded = IDENTITY_RUN_GUARDED,
     uiLocale: SupportedLocale = 'en',
-    domLocale: SupportedLocale = uiLocale
+    domLocale: SupportedLocale = uiLocale,
+    onPostHidden?: () => void
   ): void {
     const posts = findFeedPosts(root, domLocale);
     for (const card of posts) {
-      this.renderFeedCard(card, settings, onToggleWhitelist, runGuarded, uiLocale, domLocale);
+      this.renderFeedCard(
+        card,
+        settings,
+        onToggleWhitelist,
+        runGuarded,
+        uiLocale,
+        domLocale,
+        onPostHidden
+      );
     }
   }
 
@@ -109,7 +119,8 @@ export class GateController {
     onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
     runGuarded: RunGuarded,
     uiLocale: SupportedLocale,
-    domLocale: SupportedLocale
+    domLocale: SupportedLocale,
+    onPostHidden?: () => void
   ): void {
     const msg = getContentMessages(uiLocale);
     const meta = this.getPostMeta(card, domLocale);
@@ -129,6 +140,11 @@ export class GateController {
       state = 'open';
     } else {
       state = 'collapsed';
+    }
+
+    if (state === 'collapsed' && !this.countedHiddenPostKeys.has(meta.key)) {
+      this.countedHiddenPostKeys.add(meta.key);
+      onPostHidden?.();
     }
 
     const hideIdentity = state === 'collapsed' && settings.hideAuthorNames;

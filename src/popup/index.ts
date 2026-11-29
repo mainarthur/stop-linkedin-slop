@@ -1,4 +1,5 @@
 import { getUiLanguage, isExtensionRuntime } from '../shared/browser-api';
+import { parseBackupJson, serializeBackupJson } from '../shared/backup';
 import {
   LOCALE_INFO,
   LanguagePreference,
@@ -15,29 +16,53 @@ import {
   saveSettings,
   subscribeSettings,
 } from '../shared/settings';
+import {
+  ExtensionStats,
+  getFullBlockDays,
+  loadStats,
+  resetStats,
+  saveStatsSnapshot,
+  subscribeStats,
+  syncStatsForMode,
+} from '../shared/stats';
 import { parseWhitelistInput } from '../shared/whitelist';
 
 export class PopupController {
   private settings!: ExtensionSettings;
-  private unsubscribe: (() => void) | null = null;
+  private stats!: ExtensionStats;
+  private unsubscribeSettings: (() => void) | null = null;
+  private unsubscribeStats: (() => void) | null = null;
   private lastRenderKey: string | null = null;
 
   constructor(private readonly doc: Document) {}
 
   public async init(): Promise<void> {
-    this.settings = await loadSettings();
+    const [loadedSettings, loadedStats] = await Promise.all([loadSettings(), loadStats()]);
+    this.settings = loadedSettings;
+    this.stats =
+      loadedSettings.mode === 'full-block' && loadedStats.fullBlockStartedAt === null
+        ? await syncStatsForMode(loadedSettings.mode)
+        : loadedStats;
+
     this.populateLanguageOptions();
     this.bindEvents();
     this.render();
-    this.unsubscribe = subscribeSettings((next) => {
+
+    this.unsubscribeSettings = subscribeSettings((next) => {
       this.settings = next;
+      this.render();
+    });
+    this.unsubscribeStats = subscribeStats((nextStats) => {
+      this.stats = nextStats;
       this.render();
     });
   }
 
   public destroy(): void {
-    this.unsubscribe?.();
-    this.unsubscribe = null;
+    this.unsubscribeSettings?.();
+    this.unsubscribeSettings = null;
+    this.unsubscribeStats?.();
+    this.unsubscribeStats = null;
   }
 
   private populateLanguageOptions(): void {
@@ -68,6 +93,14 @@ export class PopupController {
   private setText(id: string, value: string): void {
     const el = this.doc.getElementById(id);
     if (el) el.textContent = value;
+  }
+
+  private showBackupStatus(text: string, isError = false): void {
+    const statusEl = this.doc.getElementById('backup-status');
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.className = isError ? 'error-text' : 'hint-text';
+    statusEl.hidden = false;
   }
 
   private bindEvents(): void {
@@ -162,6 +195,78 @@ export class PopupController {
         return { whitelist: [...current.whitelist, entry] };
       });
     });
+
+    const exportBtn = this.doc.getElementById('btn-export-settings');
+    exportBtn?.addEventListener('click', () => {
+      this.handleExport();
+    });
+
+    const importBtn = this.doc.getElementById('btn-import-settings');
+    const fileInput = this.doc.getElementById('import-file-input') as HTMLInputElement | null;
+    importBtn?.addEventListener('click', () => {
+      if (!fileInput) return;
+      fileInput.value = '';
+      fileInput.click();
+    });
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      void this.handleImportFile(file);
+    });
+
+    const resetBtn = this.doc.getElementById('btn-reset-stats');
+    resetBtn?.addEventListener('click', () => {
+      void this.handleResetStats();
+    });
+  }
+
+  private handleExport(): void {
+    const json = serializeBackupJson(this.settings, this.stats);
+    const urlApi = this.doc.defaultView?.URL ?? globalThis.URL;
+    if (typeof urlApi?.createObjectURL === 'function') {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = urlApi.createObjectURL(blob);
+      const link = this.doc.createElement('a');
+      link.href = url;
+      link.download = 'stop-linkedin-slop-settings.json';
+      link.style.display = 'none';
+      this.doc.body?.appendChild(link);
+      link.click();
+      link.remove();
+      urlApi.revokeObjectURL?.(url);
+    }
+    const { messages } = this.getMessages();
+    this.showBackupStatus(messages.backupExported);
+  }
+
+  private async handleImportFile(file: File): Promise<void> {
+    const { messages } = this.getMessages();
+    try {
+      const text = await file.text();
+      const parsed = parseBackupJson(text);
+      if (!parsed) {
+        this.showBackupStatus(messages.backupImportError, true);
+        return;
+      }
+      this.settings = await saveSettings(parsed.settings);
+      if (parsed.stats) {
+        this.stats = await saveStatsSnapshot(parsed.stats);
+      } else {
+        this.stats = await syncStatsForMode(this.settings.mode);
+      }
+      this.render();
+      this.showBackupStatus(this.getMessages().messages.backupImported);
+    } catch {
+      this.showBackupStatus(messages.backupImportError, true);
+    }
+  }
+
+  private async handleResetStats(): Promise<void> {
+    this.stats = await resetStats(this.settings.mode);
+    this.render();
+    const { messages } = this.getMessages();
+    this.showBackupStatus(messages.statsResetDone);
   }
 
   private bindCheckbox(
@@ -179,13 +284,70 @@ export class PopupController {
       | Partial<ExtensionSettings>
       | ((current: ExtensionSettings) => Partial<ExtensionSettings>)
   ): Promise<void> {
+    const prevMode = this.settings.mode;
     this.settings = await saveSettings(patch);
+    if (this.settings.mode !== prevMode) {
+      this.stats = await syncStatsForMode(this.settings.mode);
+    }
     this.render();
+  }
+
+  private renderStats(activeLocale: string): void {
+    const { messages } = this.getMessages();
+    const numFmt = new Intl.NumberFormat(activeLocale);
+    const card = this.doc.getElementById('section-stats');
+    if (card) {
+      card.dataset.mode = this.settings.mode;
+    }
+
+    if (this.settings.mode === 'full-block') {
+      const days = getFullBlockDays(this.stats);
+      this.setText('stat-primary-value', numFmt.format(days));
+      this.setText('stat-primary-label', messages.statsDaysLabel);
+      const streakText = days === 0 ? messages.statsDaysSubToday : messages.statsDaysSubStreak;
+      const secondary =
+        this.stats.hiddenPostsTotal > 0
+          ? `${streakText} · ${formatMessage(messages.statsTotalHidden, {
+              count: numFmt.format(this.stats.hiddenPostsTotal),
+            })}`
+          : streakText;
+      this.setText('stat-secondary', secondary);
+      return;
+    }
+
+    if (this.settings.mode === 'per-post') {
+      this.setText('stat-primary-value', numFmt.format(this.stats.hiddenPostsTotal));
+      this.setText('stat-primary-label', messages.statsHiddenPostsLabel);
+      const parts = [
+        formatMessage(messages.statsHiddenToday, {
+          count: numFmt.format(this.stats.hiddenPostsToday),
+        }),
+      ];
+      if (this.settings.whitelist.length > 0) {
+        parts.push(
+          formatMessage(messages.statsWhitelistedCount, {
+            count: numFmt.format(this.settings.whitelist.length),
+          })
+        );
+      }
+      this.setText('stat-secondary', parts.join(' · '));
+      return;
+    }
+
+    this.setText('stat-primary-value', '—');
+    this.setText('stat-primary-label', messages.statsPausedLabel);
+    const secondary =
+      this.stats.hiddenPostsTotal > 0
+        ? formatMessage(messages.statsTotalHidden, {
+            count: numFmt.format(this.stats.hiddenPostsTotal),
+          })
+        : messages.statsPausedSub;
+    this.setText('stat-secondary', secondary);
   }
 
   public render(): void {
     const { activeLocale, messages } = this.getMessages();
-    const renderKey = `${activeLocale}|${JSON.stringify(this.settings)}`;
+    const renderKey = `${activeLocale}|${JSON.stringify(this.settings)}|${JSON.stringify(this.stats)}`;
     if (this.lastRenderKey === renderKey) {
       return;
     }
@@ -198,6 +360,7 @@ export class PopupController {
     this.setText('popup-title', messages.popupTitle);
     this.setText('popup-subtitle', messages.popupSubtitle);
     this.setText('mode-label', messages.modeSectionLabel);
+    this.setText('settings-drawer-label', messages.settingsDrawerLabel);
     this.setText('gate-label', messages.gateSectionLabel);
     this.setText('lbl-gate-notifs-per-post', messages.optGateNotifsPerPost);
     this.setText('lbl-gate-notifs-full', messages.optGateNotifsFull);
@@ -211,7 +374,13 @@ export class PopupController {
     this.setText('whitelist-add-btn', messages.whitelistAddBtn);
     this.setText('whitelist-empty', messages.whitelistEmptyHint);
     this.setText('lbl-language', messages.languageLabel);
+    this.setText('backup-label', messages.backupSectionLabel);
+    this.setText('btn-export-settings', messages.btnExport);
+    this.setText('btn-import-settings', messages.btnImport);
+    this.setText('btn-reset-stats', messages.btnResetStats);
     this.setText('footer-note', messages.footerNote);
+
+    this.renderStats(activeLocale);
 
     const modeLabels: Record<BlockingMode, string> = {
       'full-block': messages.modeFullBlock,
@@ -268,6 +437,11 @@ export class PopupController {
     this.setSectionDisabled('section-gate', isOff);
     this.setSectionDisabled('section-distractions', isOff);
     this.setSectionDisabled('section-whitelist', !isPerPost);
+
+    const whitelistSection = this.doc.getElementById('section-whitelist');
+    if (whitelistSection) {
+      whitelistSection.hidden = !isPerPost;
+    }
 
     this.setCheckbox(
       'opt-gate-notifs-per-post',

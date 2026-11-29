@@ -16,6 +16,12 @@
         <span id="mode-pill" class="mode-pill" data-mode="full-block">Full Block</span>
       </header>
 
+      <section id="section-stats" class="section stats-card" data-mode="full-block" aria-live="polite">
+        <div id="stat-primary-value" class="stat-value">0</div>
+        <div id="stat-primary-label" class="stat-label">Days without LinkedIn slop</div>
+        <div id="stat-secondary" class="stat-secondary">Active today</div>
+      </section>
+
       <section class="section" aria-labelledby="mode-label">
         <div id="mode-label" class="section-label">Blocking mode</div>
         <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
@@ -55,43 +61,7 @@
         </p>
       </section>
 
-      <section id="section-gate" class="section">
-        <div id="gate-label" class="section-label">Gate &amp; Privacy</div>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-gate-notifs-per-post" />
-          <span id="lbl-gate-notifs-per-post">Gate notifications (Per-post mode)</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-gate-notifs-full" />
-          <span id="lbl-gate-notifs-full">Gate notifications (Full Block mode)</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-hide-authors" />
-          <span id="lbl-hide-authors">Hide author names on overlays</span>
-        </label>
-        <p id="gate-hint" class="hint-text">
-          Enable notification gating above to mask author names in Full Block mode.
-        </p>
-      </section>
-
-      <section id="section-distractions" class="section">
-        <div id="distractions-label" class="section-label">Distractions</div>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-hide-news" />
-          <span id="lbl-hide-news">Hide LinkedIn News</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-hide-recs" />
-          <span id="lbl-hide-recs">Hide "Add to your feed" &amp; Sidebar Ads</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-hide-puzzles" />
-          <span id="lbl-hide-puzzles">Hide Puzzles &amp; Games</span>
-        </label>
-        <p id="distractions-hint" class="hint-text">News &amp; sidebar toggles apply on Home feed; direct <code>/games/</code> links stay playable.</p>
-      </section>
-
-      <section id="section-whitelist" class="section">
+      <section id="section-whitelist" class="section" hidden>
         <div class="section-header">
           <div id="whitelist-label" class="section-label">Author Whitelist (Per-post gate)</div>
           <span id="whitelist-count" class="section-count" hidden></span>
@@ -112,12 +82,67 @@
         </p>
       </section>
 
-      <section id="section-language" class="section section-compact">
-        <label class="select-row" for="opt-language">
-          <span id="lbl-language">Language</span>
-          <select id="opt-language" class="lang-select" aria-labelledby="lbl-language"></select>
-        </label>
-      </section>
+      <details id="settings-drawer" class="settings-drawer">
+        <summary id="settings-drawer-summary" class="settings-drawer-summary">
+          <span id="settings-drawer-label">Settings &amp; Backup</span>
+          <span class="drawer-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="settings-drawer-body">
+          <section id="section-gate" class="section">
+            <div id="gate-label" class="section-label">Gate &amp; Privacy</div>
+            <label class="toggle-row">
+              <input type="checkbox" id="opt-gate-notifs-per-post" />
+              <span id="lbl-gate-notifs-per-post">Gate notifications (Per-post mode)</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="opt-gate-notifs-full" />
+              <span id="lbl-gate-notifs-full">Gate notifications (Full Block mode)</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="opt-hide-authors" />
+              <span id="lbl-hide-authors">Hide author names on overlays</span>
+            </label>
+            <p id="gate-hint" class="hint-text">
+              Enable notification gating above to mask author names in Full Block mode.
+            </p>
+          </section>
+
+          <section id="section-distractions" class="section">
+            <div id="distractions-label" class="section-label">Distractions</div>
+            <label class="toggle-row">
+              <input type="checkbox" id="opt-hide-news" />
+              <span id="lbl-hide-news">Hide LinkedIn News</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="opt-hide-recs" />
+              <span id="lbl-hide-recs">Hide "Add to your feed" &amp; Sidebar Ads</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="opt-hide-puzzles" />
+              <span id="lbl-hide-puzzles">Hide Puzzles &amp; Games</span>
+            </label>
+            <p id="distractions-hint" class="hint-text">News &amp; sidebar toggles apply on Home feed; direct <code>/games/</code> links stay playable.</p>
+          </section>
+
+          <section id="section-language" class="section section-compact">
+            <label class="select-row" for="opt-language">
+              <span id="lbl-language">Language</span>
+              <select id="opt-language" class="lang-select" aria-labelledby="lbl-language"></select>
+            </label>
+          </section>
+
+          <section id="section-backup" class="section">
+            <div id="backup-label" class="section-label">Backup &amp; Data</div>
+            <div class="backup-actions">
+              <button id="btn-export-settings" type="button" class="secondary-btn">Export JSON</button>
+              <button id="btn-import-settings" type="button" class="secondary-btn">Import JSON</button>
+              <button id="btn-reset-stats" type="button" class="secondary-btn">Reset stats</button>
+              <input id="import-file-input" type="file" accept="application/json,.json" hidden />
+            </div>
+            <p id="backup-status" class="hint-text" role="status" aria-live="polite" hidden></p>
+          </section>
+        </div>
+      </details>
 
       <p id="footer-note" class="footer-note">Skeleton-overlay gate · Zero network interception</p>
     </main>

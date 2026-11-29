@@ -4,6 +4,7 @@ import {
   setBadge,
 } from '../shared/browser-api';
 import { ExtensionSettings, loadSettings, subscribeSettings } from '../shared/settings';
+import { syncStatsForMode } from '../shared/stats';
 
 export async function syncActionBadge(settings: ExtensionSettings): Promise<void> {
   if (settings.mode === 'full-block') {
@@ -17,7 +18,7 @@ export async function syncActionBadge(settings: ExtensionSettings): Promise<void
 
 export async function syncAllFromStorage(): Promise<ExtensionSettings> {
   const settings = await loadSettings();
-  await syncActionBadge(settings);
+  await Promise.all([syncActionBadge(settings), syncStatsForMode(settings.mode)]);
   return settings;
 }
 
@@ -28,6 +29,7 @@ export function initBackground(): void {
 
   subscribeSettings((next) => {
     void syncActionBadge(next);
+    void syncStatsForMode(next.mode);
   });
 
   void syncAllFromStorage();

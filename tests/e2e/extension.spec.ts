@@ -262,13 +262,20 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });
 
-      // 3. Switch via popup to Per-post gate & verify Skeleton Overlay Show/Hide/+ Whitelist
+      // 3. Switch via popup to Per-post gate & verify Skeleton Overlay Show/Hide/+ Whitelist + analytics
       const popupPage = await context.newPage();
       await test.step('Per-post gate renders skeleton overlays with Show, Hide, and + Whitelist', async () => {
         await page.goto('https://www.linkedin.com/feed/');
         await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
 
+        await expect(popupPage.locator('#section-stats')).toBeVisible();
+        await expect(popupPage.locator('#stat-primary-label')).toHaveText(
+          'Days without LinkedIn slop'
+        );
+        await expect(popupPage.locator('#section-whitelist')).toBeHidden();
+
         await popupPage.locator('.seg-btn[data-mode="per-post"]').click();
+        await expect(popupPage.locator('#section-whitelist')).toBeVisible();
 
         const aliceOverlay = page.locator('#post-alice > .sls-gate-overlay');
         await expect(aliceOverlay).toBeVisible();
@@ -276,6 +283,12 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#post-alice .update-components-text')).toBeHidden();
         await expect(page.locator('#post-ad > .sls-gate-overlay')).toBeVisible();
         await expect(page.locator('#sdui-post-103 > .sls-gate-overlay')).toBeVisible();
+
+        // Debounced hidden-post counter persists to local stats and updates popup hero metric
+        await expect(popupPage.locator('#stat-primary-label')).toHaveText('Posts hidden');
+        await expect(popupPage.locator('#stat-primary-value')).not.toHaveText('0', {
+          timeout: 3000,
+        });
 
         // Click Show -> opens native post with slim top bar & Hide button
         await aliceOverlay.locator('.sls-btn-open').click();
@@ -334,8 +347,11 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
       });
 
-      // 4. Independent News vs Puzzles toggles (even when Puzzles is nested inside #feed-news-module)
+      // 4. Open Settings & Backup drawer and verify independent News vs Puzzles toggles
       await test.step('Independent News and Puzzles toggles', async () => {
+        await popupPage.locator('#settings-drawer-summary').click();
+        await expect(popupPage.locator('#settings-drawer')).toHaveAttribute('open', '');
+
         await popupPage.locator('#opt-hide-news').uncheck();
         await expect(page.locator('#feed-news-module .news-list')).toBeVisible();
         await expect(page.locator('#games-entrypoints-module')).toBeHidden();

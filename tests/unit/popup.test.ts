@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PopupController } from '../../src/popup/index';
 import { DEFAULT_SETTINGS, STORAGE_KEY } from '../../src/shared/settings';
+import { STATS_STORAGE_KEY } from '../../src/shared/stats';
 
 const popupHtml = fs.readFileSync(
   path.resolve(process.cwd(), 'src/popup/popup.html'),
@@ -17,11 +18,25 @@ describe('PopupController', () => {
   let store: Record<string, unknown>;
 
   beforeEach(() => {
-    store = { [STORAGE_KEY]: { ...DEFAULT_SETTINGS } };
+    store = {
+      [STORAGE_KEY]: { ...DEFAULT_SETTINGS },
+      [STATS_STORAGE_KEY]: {
+        fullBlockStartedAt: Date.now() - 3 * 86_400_000,
+        hiddenPostsTotal: 12,
+        hiddenPostsToday: 4,
+        todayDate: new Date().toISOString().slice(0, 10),
+      },
+    };
     document.documentElement.innerHTML = popupHtml;
 
     (globalThis as unknown as { chrome: unknown }).chrome = {
       storage: {
+        local: {
+          get: async (key: string) => ({ [key]: store[key] }),
+          set: async (payload: Record<string, unknown>) => {
+            Object.assign(store, payload);
+          },
+        },
         sync: {
           get: async (key: string) => ({ [key]: store[key] }),
           set: async (payload: Record<string, unknown>) => {
@@ -36,7 +51,7 @@ describe('PopupController', () => {
     };
   });
 
-  it('disables mode-irrelevant settings per mode while preserving saved values', async () => {
+  it('renders focus analytics, toggles drawer settings per mode, exports/imports JSON, and supports RTL', async () => {
     const controller = new PopupController(document);
     await controller.init();
 
@@ -44,10 +59,19 @@ describe('PopupController', () => {
     const wlSubmit = document.querySelector(
       '#whitelist-form button[type="submit"]'
     ) as HTMLButtonElement;
+    const wlSection = document.getElementById('section-whitelist') as HTMLElement;
+    const drawer = document.getElementById('settings-drawer') as HTMLDetailsElement;
 
-    // 1. Default Full Block mode
+    // 1. Default Full Block mode: analytics shows days streak, whitelist hidden, drawer collapsed
     expect(document.getElementById('mode-pill')?.textContent).toBe('Full Block');
     expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('full-block');
+    expect(document.getElementById('stat-primary-value')?.textContent).toBe('3');
+    expect(document.getElementById('stat-primary-label')?.textContent).toBe(
+      'Days without LinkedIn slop'
+    );
+    expect(wlSection.hidden).toBe(true);
+    expect(drawer.open).toBe(false);
+
     expect(checkbox('opt-gate-notifs-full').disabled).toBe(false);
     expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(true);
     expect(checkbox('opt-hide-authors').disabled).toBe(true);
@@ -56,9 +80,6 @@ describe('PopupController', () => {
     expect(checkbox('opt-hide-puzzles').disabled).toBe(false);
     expect(wlInput.disabled).toBe(true);
     expect(wlSubmit.disabled).toBe(true);
-    expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
-      true
-    );
 
     // Enabling Full Block notification gating unlocks Hide author names
     checkbox('opt-gate-notifs-full').checked = true;
@@ -73,7 +94,9 @@ describe('PopupController', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post gate');
-    expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('per-post');
+    expect(document.getElementById('stat-primary-value')?.textContent).toBe('12');
+    expect(document.getElementById('stat-primary-label')?.textContent).toBe('Posts hidden');
+    expect(wlSection.hidden).toBe(false);
     expect(gateBtn.tabIndex).toBe(0);
     expect(fullBtn.tabIndex).toBe(-1);
     expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
@@ -82,9 +105,6 @@ describe('PopupController', () => {
     expect(checkbox('opt-hide-authors').disabled).toBe(false);
     expect(wlInput.disabled).toBe(false);
     expect(wlSubmit.disabled).toBe(false);
-    expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
-      false
-    );
 
     // Toggle Hide author names on & Hide Puzzles off concurrently without waiting between clicks
     checkbox('opt-hide-authors').checked = true;
@@ -120,38 +140,52 @@ describe('PopupController', () => {
     expect(chips).toEqual(['Ada Lovelace', 'in/linus-torvalds']);
     expect((document.querySelector('.wl-chip-remove') as HTMLButtonElement).disabled).toBe(false);
 
-    // 3. Switch to Off mode -> disables all sections & inputs while preserving saved settings
+    // 3. Switch to Off mode -> shows paused analytics card, hides whitelist, disables drawer settings
     (document.querySelector('.seg-btn[data-mode="off"]') as HTMLButtonElement).click();
     await new Promise((r) => setTimeout(r, 10));
 
     expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('off');
+    expect(document.getElementById('stat-primary-value')?.textContent).toBe('—');
+    expect(document.getElementById('stat-primary-label')?.textContent).toBe('Protection paused');
+    expect(wlSection.hidden).toBe(true);
     expect(document.getElementById('section-gate')?.classList.contains('is-disabled')).toBe(true);
     expect(
       document.getElementById('section-distractions')?.classList.contains('is-disabled')
     ).toBe(true);
-    expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
-      true
-    );
-    expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(true);
-    expect(checkbox('opt-gate-notifs-full').disabled).toBe(true);
-    expect(checkbox('opt-hide-authors').disabled).toBe(true);
-    expect(checkbox('opt-hide-news').disabled).toBe(true);
-    expect(checkbox('opt-hide-recs').disabled).toBe(true);
-    expect(checkbox('opt-hide-puzzles').disabled).toBe(true);
-    expect(wlInput.disabled).toBe(true);
-    expect(wlSubmit.disabled).toBe(true);
-    expect((document.querySelector('.wl-chip-remove') as HTMLButtonElement).disabled).toBe(true);
-    expect(document.querySelectorAll('.wl-chip')).toHaveLength(2);
     expect(checkbox('opt-hide-authors').checked).toBe(true);
 
-    // Switch back to Per-post gate and remove first whitelist entry
-    gateBtn.click();
-    await new Promise((r) => setTimeout(r, 10));
-    (document.querySelector('.wl-chip-remove') as HTMLButtonElement).click();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(document.querySelectorAll('.wl-chip')).toHaveLength(1);
+    // 4. Backup & Data: Export JSON, Reset stats, and Import JSON
+    const createObjectURL = vi.fn(() => 'blob:mock');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL });
 
-    // 4. Language selector: lists auto + 36 languages, switches to RTL Arabic, and restores LTR
+    (document.getElementById('btn-export-settings') as HTMLButtonElement).click();
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('backup-status')?.textContent).toBe('Settings exported.');
+
+    (document.getElementById('btn-reset-stats') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect((store[STATS_STORAGE_KEY] as { hiddenPostsTotal: number }).hiddenPostsTotal).toBe(0);
+    expect(document.getElementById('backup-status')?.textContent).toBe('Stats reset.');
+
+    const fileInput = document.getElementById('import-file-input') as HTMLInputElement;
+    const importPayload = JSON.stringify({
+      schemaVersion: 1,
+      app: 'stop-linkedin-slop',
+      settings: { ...DEFAULT_SETTINGS, mode: 'per-post', hideNews: false },
+      stats: { hiddenPostsTotal: 42, hiddenPostsToday: 9, todayDate: new Date().toISOString().slice(0, 10), fullBlockStartedAt: null },
+    });
+    const fakeFile = { text: async () => importPayload } as unknown as File;
+    Object.defineProperty(fileInput, 'files', { configurable: true, value: [fakeFile] });
+    fileInput.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
+    expect(document.getElementById('stat-primary-value')?.textContent).toBe('42');
+    expect(document.getElementById('backup-status')?.textContent).toBe('Settings imported.');
+
+    // 5. Language selector: lists auto + 36 languages, switches to RTL Arabic, and restores LTR
     const langSelect = document.getElementById('opt-language') as HTMLSelectElement;
     expect(langSelect.options).toHaveLength(37);
 

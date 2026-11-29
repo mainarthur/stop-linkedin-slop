@@ -41,7 +41,7 @@ npm run package
 To publish a GitHub Release via `.github/workflows/release.yml`:
 1. Ensure `package.json` and `src/manifest.base.json` share the matching `X.Y.Z` version.
 2. Push a matching tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`), or trigger the **Release** workflow manually via `workflow_dispatch`.
-3. *(Optional)* Configure `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets in GitHub Actions to also attach an unlisted Mozilla-signed `.xpi` (`stop-li-slop-vX.Y.Z-firefox-signed.xpi`) for Firefox for Android Stable.
+3. *(Optional)* Configure `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets in GitHub Actions to also attach an unlisted Mozilla-signed `.xpi` (`stop-linkedin-slop-vX.Y.Z-firefox-signed.xpi`) for Firefox for Android Stable.
 
 ## Loading Unpacked Locally
 

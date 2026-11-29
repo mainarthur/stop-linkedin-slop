@@ -94,7 +94,7 @@ jobs:
               exit 1
             fi
 
-            cp "$SIGNED_XPI" "dist/release/stop-li-slop-v${VERSION}-firefox-signed.xpi"
+            cp "$SIGNED_XPI" "dist/release/stop-linkedin-slop-v${VERSION}-firefox-signed.xpi"
             (
               cd dist/release
               LC_ALL=C find . -maxdepth 1 -type f \( -name '*.zip' -o -name '*.xpi' \) -printf '%f\n' \
@@ -119,31 +119,31 @@ jobs:
             echo "Cross-browser MV3 LinkedIn feed blocker and skeleton-overlay per-post gate for Chrome and Firefox (zero network interception)."
             echo ""
             echo "### Release Artifacts"
-            echo "- \`stop-li-slop-v${VERSION}-chrome.zip\` — Chrome / Chromium MV3 bundle"
-            echo "- \`stop-li-slop-v${VERSION}-firefox.xpi\` — Unsigned Firefox MV3 bundle"
+            echo "- \`stop-linkedin-slop-v${VERSION}-chrome.zip\` — Chrome / Chromium MV3 bundle"
+            echo "- \`stop-linkedin-slop-v${VERSION}-firefox.xpi\` — Unsigned Firefox MV3 bundle"
             if [ "$SIGNED" = "true" ]; then
-              echo "- \`stop-li-slop-v${VERSION}-firefox-signed.xpi\` — Mozilla-signed unlisted Firefox MV3 bundle (compatible with Firefox for Android Stable)"
+              echo "- \`stop-linkedin-slop-v${VERSION}-firefox-signed.xpi\` — Mozilla-signed unlisted Firefox MV3 bundle (compatible with Firefox for Android Stable)"
             fi
             echo "- \`SHA256SUMS.txt\` — SHA-256 checksums for all release archives"
             echo ""
             echo "### Install on Android"
-            echo "- **Firefox Nightly / Fennec (F-Droid):** Download \`stop-li-slop-v${VERSION}-firefox.xpi\`, open **Settings -> About Firefox** and tap the Firefox logo 5 times to enable the debug menu, then choose **Install extension from file**."
+            echo "- **Firefox Nightly / Fennec (F-Droid):** Download \`stop-linkedin-slop-v${VERSION}-firefox.xpi\`, open **Settings -> About Firefox** and tap the Firefox logo 5 times to enable the debug menu, then choose **Install extension from file**."
             if [ "$SIGNED" = "true" ]; then
-              echo "- **Firefox for Android (Stable):** Download \`stop-li-slop-v${VERSION}-firefox-signed.xpi\`, enable the debug menu (**Settings -> About Firefox** -> tap logo 5 times), and choose **Install extension from file**."
+              echo "- **Firefox for Android (Stable):** Download \`stop-linkedin-slop-v${VERSION}-firefox-signed.xpi\`, enable the debug menu (**Settings -> About Firefox** -> tap logo 5 times), and choose **Install extension from file**."
             else
               echo "- **Firefox for Android (Stable):** Requires a Mozilla-signed \`.xpi\` (automatically attached when \`AMO_JWT_ISSUER\` and \`AMO_JWT_SECRET\` repository secrets are configured)."
             fi
-            echo "- **Kiwi / Lemur / Quetta / Edge Canary:** Download \`stop-li-slop-v${VERSION}-chrome.zip\` and load it via **Extensions -> + (from .zip/.crx)**."
+            echo "- **Kiwi / Lemur / Quetta / Edge Canary:** Download \`stop-linkedin-slop-v${VERSION}-chrome.zip\` and load it via **Extensions -> + (from .zip/.crx)**."
             echo ""
             echo "### Install on Desktop"
-            echo "- **Chrome / Chromium:** Extract \`stop-li-slop-v${VERSION}-chrome.zip\`, open \`chrome://extensions\`, enable **Developer mode**, and click **Load unpacked**."
-            echo "- **Firefox:** Open \`about:debugging#/runtime/this-firefox\`, click **Load Temporary Add-on...**, and select \`stop-li-slop-v${VERSION}-firefox.xpi\` (or install the signed \`.xpi\` directly)."
+            echo "- **Chrome / Chromium:** Extract \`stop-linkedin-slop-v${VERSION}-chrome.zip\`, open \`chrome://extensions\`, enable **Developer mode**, and click **Load unpacked**."
+            echo "- **Firefox:** Open \`about:debugging#/runtime/this-firefox\`, click **Load Temporary Add-on...**, and select \`stop-linkedin-slop-v${VERSION}-firefox.xpi\` (or install the signed \`.xpi\` directly)."
           } > dist/RELEASE_NOTES.md
 
       - name: Upload release artifact bundle
         uses: actions/upload-artifact@v4
         with:
-          name: stop-li-slop-${{ steps.meta.outputs.tag }}
+          name: stop-linkedin-slop-${{ steps.meta.outputs.tag }}
           path: dist/release
 
       - name: Publish GitHub Release

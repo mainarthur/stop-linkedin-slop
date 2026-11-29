@@ -56,11 +56,11 @@ function main() {
 
   const artifacts = [
     {
-      name: `stop-li-slop-v${version}-chrome.zip`,
+      name: `stop-linkedin-slop-v${version}-chrome.zip`,
       sourceDir: chromeDir,
     },
     {
-      name: `stop-li-slop-v${version}-firefox.xpi`,
+      name: `stop-linkedin-slop-v${version}-firefox.xpi`,
       sourceDir: firefoxDir,
     },
   ];

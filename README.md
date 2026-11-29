@@ -13,7 +13,7 @@ A cross-browser extension that hides or gates the LinkedIn home feed, LinkedIn N
 - **Full Block (default):** Hides home feed posts at `document_start` via CSS and displays a compact **Feed blocked** banner inside the center column (with a quick switch to **Per-post gate**).
 - **Per-post gate:** Covers each feed post (and optionally notifications) with a GPU-composited **Skeleton Overlay** (`sls-gate-overlay`) and a frosted action card featuring **Show** and **+ Whitelist** buttons. Clicking **Show** reveals LinkedIn's untouched native post beneath a slim top bar with a **Hide** toggle.
 - **Off:** Pauses all blocking rules and cleanly removes all overlays and banners.
-- **Dynamic Popup Controls:** Mode-irrelevant toggles and whitelist inputs are automatically disabled in the popup while preserving saved preferences across mode switches.
+- **Focus Dashboard, Local Analytics & JSON Backup:** Shows **Days without LinkedIn slop** in Full Block mode and **Posts hidden** in Per-post gate mode (stored locally, never sent anywhere), keeps **Author Whitelist** on the main view in Per-post gate mode, and tucks toggles, language selector, and **Export / Import JSON** backup inside a collapsible **Settings & Backup** drawer.
 
 ### Author Whitelist (Per-post gate)
 - Whitelist authors, companies, or schools by **display name**, **canonical slug** (`in/<slug>`, `company/<slug>`, `school/<slug>`), or **desktop / `/mwlite/` mobile LinkedIn URL** — or tap **+ Whitelist** directly on any gated card.
@@ -36,27 +36,27 @@ A cross-browser extension that hides or gates the LinkedIn home feed, LinkedIn N
 
 ### Prebuilt Release Artifacts
 Download the latest release archives from **[GitHub Releases](https://github.com/mainarthur/stop-linkedin-slop/releases)**:
-- `stop-li-slop-v<version>-chrome.zip` — Chrome / Chromium MV3 bundle
-- `stop-li-slop-v<version>-firefox.xpi` — Unsigned Firefox MV3 bundle
-- `stop-li-slop-v<version>-firefox-signed.xpi` — Mozilla-signed unlisted Firefox MV3 bundle *(when AMO signing secrets are configured)*
+- `stop-linkedin-slop-v<version>-chrome.zip` — Chrome / Chromium MV3 bundle
+- `stop-linkedin-slop-v<version>-firefox.xpi` — Unsigned Firefox MV3 bundle
+- `stop-linkedin-slop-v<version>-firefox-signed.xpi` — Mozilla-signed unlisted Firefox MV3 bundle *(when AMO signing secrets are configured)*
 - `SHA256SUMS.txt` — SHA-256 checksums for all archives
 
 #### Desktop — Google Chrome / Chromium
-1. Download and extract `stop-li-slop-v<version>-chrome.zip`.
+1. Download and extract `stop-linkedin-slop-v<version>-chrome.zip`.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder.
 
 #### Desktop — Mozilla Firefox
-- **Temporary add-on:** Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select `stop-li-slop-v<version>-firefox.xpi` (or `dist/firefox/manifest.json` after a local build).
-- **Signed `.xpi`:** Open `stop-li-slop-v<version>-firefox-signed.xpi` in Firefox or install via **Add-ons and themes (`about:addons`) → Install Add-on From File…**.
+- **Temporary add-on:** Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select `stop-linkedin-slop-v<version>-firefox.xpi` (or `dist/firefox/manifest.json` after a local build).
+- **Signed `.xpi`:** Open `stop-linkedin-slop-v<version>-firefox-signed.xpi` in Firefox or install via **Add-ons and themes (`about:addons`) → Install Add-on From File…**.
 
 #### Android — Firefox (Nightly / Fennec / Stable)
 1. Open **Settings → About Firefox** and tap the Firefox logo **5 times** to enable the hidden debug menu.
-2. **Firefox Nightly / Fennec (unsigned `.xpi`):** Open `about:config`, set `xpinstall.signatures.required` to `false`, then go to **Settings → Install extension from file** and select `stop-li-slop-v<version>-firefox.xpi`.
-3. **Firefox for Android Stable (signed `.xpi`):** Select `stop-li-slop-v<version>-firefox-signed.xpi` via **Settings → Install extension from file**.
+2. **Firefox Nightly / Fennec (unsigned `.xpi`):** Open `about:config`, set `xpinstall.signatures.required` to `false`, then go to **Settings → Install extension from file** and select `stop-linkedin-slop-v<version>-firefox.xpi`.
+3. **Firefox for Android Stable (signed `.xpi`):** Select `stop-linkedin-slop-v<version>-firefox-signed.xpi` via **Settings → Install extension from file**.
 
 #### Android — Chromium Browsers with Extension Support (Kiwi, Lemur, Quetta, Edge Canary)
-1. Download `stop-li-slop-v<version>-chrome.zip`.
+1. Download `stop-linkedin-slop-v<version>-chrome.zip`.
 2. Open the browser's **Extensions** manager and load from `.zip`.
 
 ### Build from Source
@@ -146,7 +146,7 @@ See [Architecture Overview](docs/obsidian/docs/Architecture.md) and [Technical D
 2. **Release (`.github/workflows/release.yml`):** Triggered by pushing a `v*` tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`) or manually via `workflow_dispatch`.
    - Validates that `package.json`, `src/manifest.base.json`, and the tag `vX.Y.Z` all share the exact same version.
    - Runs `npm run verify` and `npm run package`.
-   - **Optional Automatic Firefox Signing:** If `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` (from [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/api/key/)) are set as repository Actions secrets, the workflow runs `npx web-ext sign --channel=unlisted` and attaches `stop-li-slop-v<version>-firefox-signed.xpi` alongside updated `SHA256SUMS.txt`.
+   - **Optional Automatic Firefox Signing:** If `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` (from [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/api/key/)) are set as repository Actions secrets, the workflow runs `npx web-ext sign --channel=unlisted` and attaches `stop-linkedin-slop-v<version>-firefox-signed.xpi` alongside updated `SHA256SUMS.txt`.
 
 ---
 
@@ -204,4 +204,10 @@ See [Architecture Overview](docs/obsidian/docs/Architecture.md) and [Technical D
 | :--- | :--- |
 | `storage` | Persist extension mode, toggles, language preference, and author whitelist in extension-private `storage.local` / `storage.sync` (zero writes to LinkedIn `window.localStorage`) |
 | `https://*.linkedin.com/*` | Inject `content.css` and `content.js` on LinkedIn pages (`document_start`) |
-| Network / Telemetry | **Zero `declarativeNetRequest` rules**, zero API interception, zero analytics or external requests (`data_collection_permissions.required: ["none"]`) |
+| Network / Telemetry | **Zero `declarativeNetRequest` rules**, zero API interception, zero external requests (`data_collection_permissions.required: ["none"]`); local analytics counters never leave your browser |
+
+---
+
+## License
+
+[MIT](LICENSE) © [Arthur Kh](https://dev.to/arthurkh)

@@ -72,12 +72,16 @@ function writeManifests() {
 
   const firefoxManifest = {
     ...baseManifest,
+    developer: {
+      name: 'Arthur Kh',
+      url: 'https://dev.to/arthurkh',
+    },
     background: {
       scripts: ['background.js'],
     },
     browser_specific_settings: {
       gecko: {
-        id: 'stop-li-slop@stoplislop.app',
+        id: 'stop-linkedin-slop@mainarthur.github.io',
         strict_min_version: '121.0',
         data_collection_permissions: {
           required: ['none'],

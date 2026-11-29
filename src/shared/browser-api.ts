@@ -120,6 +120,46 @@ export async function storageSet(key: string, value: unknown): Promise<void> {
   await Promise.all(writes);
 }
 
+export async function storageLocalGet<T = unknown>(key: string): Promise<T | undefined> {
+  const api = getWebExtApi();
+  if (!api?.storage) return undefined;
+
+  if (api.storage.local) {
+    const localRes = await readAreaKey(api.storage.local, key);
+    return localRes.found ? (localRes.value as T) : undefined;
+  }
+
+  if (api.storage.sync) {
+    const syncRes = await readAreaKey(api.storage.sync, key);
+    return syncRes.found ? (syncRes.value as T) : undefined;
+  }
+
+  return undefined;
+}
+
+export async function storageLocalSet(key: string, value: unknown): Promise<void> {
+  const api = getWebExtApi();
+  if (!api?.storage) return;
+
+  const payload = { [key]: value };
+  if (api.storage.local) {
+    try {
+      await api.storage.local.set(payload);
+    } catch {
+      // Ignore local storage write errors in restricted contexts.
+    }
+    return;
+  }
+
+  if (api.storage.sync) {
+    try {
+      await api.storage.sync.set(payload);
+    } catch {
+      // Ignore sync fallback write errors in mock/restricted contexts.
+    }
+  }
+}
+
 export function onStorageChanged(listener: StorageChangeListener): () => void {
   const api = getWebExtApi();
   const event = api?.storage?.onChanged;

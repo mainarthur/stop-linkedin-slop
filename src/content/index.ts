@@ -11,6 +11,7 @@ import {
   subscribeSettings,
 } from '../shared/settings';
 import { WhitelistEntry } from '../shared/whitelist';
+import { recordHiddenPosts, syncStatsForMode } from '../shared/stats';
 import { GateController } from './gate';
 import { syncFullBlockPlaceholder } from './placeholder';
 import { tagRightRailModules, tagStandalonePuzzles } from './right-rail';
@@ -90,6 +91,8 @@ export class ContentEngine {
   private observer: MutationObserver | null = null;
   private themeObserver: MutationObserver | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private statsFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingHiddenPosts = 0;
   private unsubscribeStorage: (() => void) | null = null;
   private cleanupListeners: Array<() => void> = [];
   private readonly gate = new GateController();
@@ -132,10 +135,32 @@ export class ContentEngine {
     }));
   };
 
+  private readonly handlePostHidden = (): void => {
+    this.pendingHiddenPosts += 1;
+    if (this.statsFlushTimer !== null) return;
+    this.statsFlushTimer = setTimeout(() => {
+      this.statsFlushTimer = null;
+      this.flushPendingHiddenPosts();
+    }, 800);
+  };
+
+  private flushPendingHiddenPosts(): void {
+    if (this.statsFlushTimer !== null) {
+      clearTimeout(this.statsFlushTimer);
+      this.statsFlushTimer = null;
+    }
+    const delta = this.pendingHiddenPosts;
+    if (delta <= 0) return;
+    this.pendingHiddenPosts = 0;
+    if (this.skipInitialLoad && !isExtensionRuntime()) return;
+    void recordHiddenPosts(delta).catch(() => {});
+  }
+
   private readonly handleSwitchToGate = (): void => {
     this.settings = normalizeSettings({ ...this.settings, mode: 'per-post' });
     this.reconcile();
     void saveSettings({ mode: 'per-post' });
+    void syncStatsForMode('per-post');
   };
 
   private ensureBodyThemeObserver(): void {
@@ -195,12 +220,20 @@ export class ContentEngine {
       if (!this.doc.hidden) {
         syncPageTheme(this.doc);
         this.checkRouteAndReconcile();
+      } else {
+        this.flushPendingHiddenPosts();
       }
     };
     this.doc.addEventListener('visibilitychange', onVisibilityChange);
     this.cleanupListeners.push(() =>
       this.doc.removeEventListener('visibilitychange', onVisibilityChange)
     );
+
+    if (win) {
+      const onPageHide = () => this.flushPendingHiddenPosts();
+      win.addEventListener('pagehide', onPageHide);
+      this.cleanupListeners.push(() => win.removeEventListener('pagehide', onPageHide));
+    }
 
     const target = this.doc.documentElement;
     if (target) {
@@ -239,6 +272,7 @@ export class ContentEngine {
   }
 
   public stop(): void {
+    this.flushPendingHiddenPosts();
     this.observer?.disconnect();
     this.observer = null;
     this.themeObserver?.disconnect();
@@ -333,7 +367,8 @@ export class ContentEngine {
             this.handleWhitelistToggle,
             this.runGuarded,
             uiLocale,
-            domLocale
+            domLocale,
+            this.handlePostHidden
           );
         } else {
           this.gate.clearAllGates(this.doc);

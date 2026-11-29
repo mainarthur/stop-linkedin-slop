@@ -381,6 +381,7 @@ html[data-sls-page-theme="dark"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 10px 14px;
   margin: 0;
@@ -405,6 +406,7 @@ html[data-sls-page-theme="dark"] {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  flex: 1 1 140px;
   gap: 6px;
   min-width: 0;
 }
@@ -416,7 +418,7 @@ html[data-sls-page-theme="dark"] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 260px;
+  max-width: 100%;
 }
 
 .sls-unread-dot {
@@ -553,4 +555,10 @@ html[data-sls-page-theme="dark"] {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .sls-btn {
+    padding: 7px 14px;
+  }
 }

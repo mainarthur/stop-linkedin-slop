@@ -56,6 +56,18 @@ function homeFeedHtml(lang = 'en', promotedLabel = 'Promoted'): string {
               </div>
             </div>
           </div>
+          <div role="listitem" class="_hashed_sdui_card" id="post-long-name">
+            <div class="_hashed_hdr">
+              <a href="/in/very-long-author-profile-slug-with-many-words-1234567890/">
+                <div>Very Long Author Name That Should Truncate Cleanly Without Breaking Layout Or Chips</div>
+                <div>Chief Principal Distinguished Architect | Building Global Platforms | Hiring Everywhere</div>
+              </a>
+            </div>
+            <div class="_hashed_body">Long author post body</div>
+            <div class="_hashed_actions">
+              <button type="button" aria-label="Like">Like</button>
+            </div>
+          </div>
         </div>
       </main>
       <aside class="scaffold-layout__aside">
@@ -291,6 +303,35 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await wrappedOverlay.locator('.sls-btn-open').click();
         await expect(page.locator('#wrapped-post-body')).toBeVisible();
         await expect(page.locator('#quoted-repost-body')).toBeVisible();
+
+        // Long author name & slug stay bounded inside overlay card and popup chip (desktop + mobile)
+        const longOverlay = page.locator('#post-long-name > .sls-gate-overlay');
+        await expect(longOverlay).toBeVisible();
+        const titleOverflow = await longOverlay.evaluate((el) => {
+          const card = el.querySelector('.sls-overlay-card') as HTMLElement;
+          const title = el.querySelector('.sls-gate-title') as HTMLElement;
+          return title.getBoundingClientRect().right > card.getBoundingClientRect().right + 1;
+        });
+        expect(titleOverflow).toBe(false);
+
+        await longOverlay.locator('.sls-btn-whitelist').click();
+        await expect(popupPage.locator('.wl-chip')).toHaveCount(2);
+
+        await popupPage.setViewportSize({ width: 348, height: 600 });
+        const popupOverflow = await popupPage.evaluate(() => {
+          const doc = document.documentElement;
+          const chip = document.querySelectorAll('.wl-chip')[1] as HTMLElement;
+          const removeBtn = chip.querySelector('.wl-chip-remove') as HTMLElement;
+          return (
+            doc.scrollWidth > doc.clientWidth ||
+            removeBtn.getBoundingClientRect().right > doc.clientWidth + 1
+          );
+        });
+        expect(popupOverflow).toBe(false);
+
+        // Clean up extra long-name whitelist entry so Off-mode checks remain clean
+        await popupPage.locator('.wl-chip-remove').nth(1).click();
+        await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
       });
 
       // 4. Independent News vs Puzzles toggles (even when Puzzles is nested inside #feed-news-module)
@@ -349,6 +390,7 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#post-alice .update-components-text')).toBeVisible();
         await expect(page.locator('#post-ad .feed-shared-update-v2__description')).toBeVisible();
         await expect(page.locator('#sdui-post-103 ._hashed_body')).toBeVisible();
+        await expect(page.locator('#post-long-name ._hashed_body')).toBeVisible();
         await expect(page.locator('#feed-news-module .news-list')).toBeVisible();
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });

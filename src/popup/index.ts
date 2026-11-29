@@ -357,7 +357,7 @@ export class PopupController {
     for (const entry of items) {
       const chip = this.doc.createElement('span');
       chip.className = 'wl-chip';
-      chip.title = entry.id;
+      chip.title = entry.label === entry.id ? entry.id : `${entry.label} · ${entry.id}`;
 
       const label = this.doc.createElement('span');
       label.className = 'wl-chip-label';

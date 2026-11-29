@@ -144,10 +144,84 @@ function ensureElementKey(el: HTMLElement, prefix: string): string {
   return key;
 }
 
+const MAX_AUTHOR_NAME_LENGTH = 60;
+const HIDDEN_TEXT_SELECTOR = '.visually-hidden, .sr-only, [class*="visually-hidden"]';
+const BLOCK_TAGS = new Set([
+  'DIV',
+  'P',
+  'LI',
+  'SECTION',
+  'ARTICLE',
+  'HEADER',
+  'FOOTER',
+  'BR',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+]);
+const FOLLOWER_TAIL_RE = /\s+\d[\d,.\s]*\s*followers?\b.*$/i;
+
 function cleanText(text: string | null | undefined): string | null {
   if (!text) return null;
   const normalized = text.trim().replace(/\s+/g, ' ');
   return normalized || null;
+}
+
+function truncateAuthorName(text: string, max = MAX_AUTHOR_NAME_LENGTH): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+function dedupeRepeatedName(text: string): string {
+  if (text.length > 200) return text;
+  const match = /^(.{2,}?)\s*\1$/.exec(text);
+  return match ? match[1].trim() : text;
+}
+
+function extractVisibleNameFromElement(el: HTMLElement): string | null {
+  const parts: string[] = [];
+
+  const walk = (node: Node): boolean => {
+    if (node.nodeType === 3) {
+      const text = node.textContent ?? '';
+      const trimmed = text.trim();
+      if (!trimmed) {
+        if (parts.length > 0) parts.push(' ');
+        return false;
+      }
+      if (/^[•·]/.test(trimmed) && parts.length > 0) {
+        return true;
+      }
+      parts.push(text);
+      return false;
+    }
+    if (node.nodeType !== 1) return false;
+    const elem = node as HTMLElement;
+    const tag = elem.tagName.toUpperCase();
+    if (tag === 'SVG' || tag === 'IMG' || tag === 'BUTTON') {
+      return false;
+    }
+    if (elem.matches(HIDDEN_TEXT_SELECTOR)) {
+      return false;
+    }
+    if (tag === 'BR') {
+      return parts.join('').trim().length > 0;
+    }
+    const isBlock = BLOCK_TAGS.has(tag);
+    for (const child of elem.childNodes) {
+      if (walk(child)) return true;
+    }
+    if (isBlock && parts.join('').trim().length > 0) {
+      return true;
+    }
+    return false;
+  };
+
+  walk(el);
+  return cleanText(parts.join(''));
 }
 
 function cleanAuthorDisplayName(
@@ -156,10 +230,13 @@ function cleanAuthorDisplayName(
 ): string | null {
   const normalized = cleanText(text);
   if (!normalized) return null;
-  const stripped = normalized
+  const deduped = dedupeRepeatedName(normalized);
+  const stripped = deduped
     .replace(getDomMatchers(locale).connectionSuffixRe, '')
+    .replace(FOLLOWER_TAIL_RE, '')
     .trim();
-  return stripped || normalized;
+  const base = stripped || deduped;
+  return truncateAuthorName(base);
 }
 
 function hasShareBoxComposer(
@@ -338,7 +415,8 @@ export function extractPostMeta(
   let authorName: string | null = null;
   for (const sel of ACTOR_NAME_SELECTORS) {
     const el = card.querySelector<HTMLElement>(sel);
-    const text = cleanAuthorDisplayName(el?.textContent, locale);
+    if (!el) continue;
+    const text = cleanAuthorDisplayName(extractVisibleNameFromElement(el), locale);
     if (text) {
       authorName = text;
       break;
@@ -359,7 +437,7 @@ export function extractPostMeta(
         authorSlug = slug;
       }
       if (!authorName) {
-        authorName = cleanAuthorDisplayName(link.textContent, locale);
+        authorName = cleanAuthorDisplayName(extractVisibleNameFromElement(link), locale);
       }
       if (authorSlug && authorName) break;
     }
@@ -378,7 +456,7 @@ export function extractPostMeta(
         authorSlug = slug;
       }
       if (!authorName) {
-        authorName = cleanAuthorDisplayName(link.textContent, locale);
+        authorName = cleanAuthorDisplayName(extractVisibleNameFromElement(link), locale);
       }
       if (authorSlug && authorName) break;
     }
@@ -389,7 +467,10 @@ export function extractPostMeta(
       );
       const altName = cleanText(avatarImg?.getAttribute('alt'));
       if (altName) {
-        authorName = altName.replace(matchers.altNoiseRe, '').trim() || null;
+        authorName = cleanAuthorDisplayName(
+          altName.replace(matchers.altNoiseRe, '').trim(),
+          locale
+        );
       }
     }
   }
@@ -475,11 +556,16 @@ export function extractNotificationMeta(
   const strongEl = card.querySelector<HTMLElement>(
     '.nt-card__text--3-line strong, strong, [data-view-name*="actor"]'
   );
-  actorName = cleanText(strongEl?.textContent);
+  if (strongEl) {
+    actorName = cleanAuthorDisplayName(extractVisibleNameFromElement(strongEl), locale);
+  }
   if (!actorName) {
     const imgAlt = cleanText(card.querySelector<HTMLImageElement>('img[alt]')?.getAttribute('alt'));
     if (imgAlt) {
-      actorName = imgAlt.replace(getDomMatchers(locale).altNoiseRe, '').trim() || null;
+      actorName = cleanAuthorDisplayName(
+        imgAlt.replace(getDomMatchers(locale).altNoiseRe, '').trim(),
+        locale
+      );
     }
   }
 

@@ -132,4 +132,49 @@ describe('LinkedIn DOM selectors & metadata extraction', () => {
       expect(css).toContain(sel);
     }
   });
+
+  it('ignores nested headlines, visually-hidden duplicates, and bounds ultra-long author names', () => {
+    document.body.innerHTML = `
+      <main>
+        <div data-testid="mainFeed">
+          <div role="listitem" id="sdui-headline">
+            <a href="/in/jane-doe/">
+              <div>Jane Doe</div>
+              <div>VP of Engineering | Building Distributed Systems | Ex-FAANG | Hiring Globally Across 20 Countries</div>
+              <div>2h</div>
+            </a>
+            <button type="button" aria-label="Like">Like</button>
+          </div>
+          <div data-view-name="feed-full-update" data-urn="urn:li:activity:888" id="classic-dup">
+            <div class="update-components-actor">
+              <a class="update-components-actor__title" href="/in/john-smith/">
+                <span aria-hidden="true">John Smith</span>
+                <span class="visually-hidden">John Smith</span>
+              </a>
+            </div>
+            <div class="update-components-text">Post text</div>
+          </div>
+          <div data-view-name="feed-full-update" data-urn="urn:li:activity:999" id="ultra-long">
+            <div class="update-components-actor">
+              <a class="update-components-actor__title" href="/in/very-long-slug-person/">
+                <span aria-hidden="true">${'Maximilian Alexander Bartholomew Wellington-Smythe '.repeat(3).trim()}</span>
+              </a>
+            </div>
+            <div class="update-components-text">Post text</div>
+          </div>
+        </div>
+      </main>
+    `;
+
+    const sduiMeta = extractPostMeta(document.getElementById('sdui-headline')!);
+    expect(sduiMeta.authorName).toBe('Jane Doe');
+
+    const dupMeta = extractPostMeta(document.getElementById('classic-dup')!);
+    expect(dupMeta.authorName).toBe('John Smith');
+
+    const longMeta = extractPostMeta(document.getElementById('ultra-long')!);
+    expect(longMeta.authorName).not.toBeNull();
+    expect(longMeta.authorName!.length).toBeLessThanOrEqual(60);
+    expect(longMeta.authorName!.endsWith('…')).toBe(true);
+  });
 });

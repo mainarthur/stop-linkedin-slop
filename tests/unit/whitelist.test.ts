@@ -72,12 +72,31 @@ describe('author whitelist helpers', () => {
     ).toBe('in/alice');
   });
 
-  it('creates whitelist entries from author metadata preferring canonical slugs', () => {
+  it('creates whitelist entries from author metadata preferring canonical slugs and capping long labels', () => {
     expect(createEntryFromAuthor('Alice Engineer', 'in/Alice-Engineer')).toEqual({
       id: 'in/alice-engineer',
       label: 'Alice Engineer (in/alice-engineer)',
       kind: 'slug',
     });
+
+    const longName = 'Dr. Alexandrina Constantinopolitanovich-Montgomery';
+    const longSlug = 'in/dr-alexandrina-constantinopolitanovich-montgomery-phd-12345';
+    const longSlugEntry = createEntryFromAuthor(longName, longSlug);
+    expect(longSlugEntry?.id).toBe(longSlug);
+    expect(longSlugEntry?.label).toBe(longName);
+    expect(longSlugEntry?.label.length).toBeLessThanOrEqual(64);
+
+    const normalized = normalizeWhitelist([
+      {
+        id: 'in/legacy-long',
+        label: 'Very Long Legacy Whitelist Entry Label That Exceeds Sixty Four Characters Easily',
+        kind: 'slug',
+      },
+    ]);
+    expect(normalized[0].id).toBe('in/legacy-long');
+    expect(normalized[0].label.length).toBeLessThanOrEqual(64);
+    expect(normalized[0].label.endsWith('…')).toBe(true);
+
     expect(createEntryFromAuthor('Bob Builder', null)).toEqual({
       id: 'name:bob builder',
       label: 'Bob Builder',

@@ -345,6 +345,8 @@ html[data-sls-page-theme="dark"] {
   gap: 10px;
   max-width: min(340px, 100%);
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 12px 16px;
   border-radius: 10px;
   border: 1px solid var(--sls-border);
@@ -355,6 +357,10 @@ html[data-sls-page-theme="dark"] {
 
 .sls-overlay-card .sls-gate-meta {
   justify-content: center;
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 100%;
+  flex-wrap: nowrap;
 }
 
 .sls-overlay-card .sls-gate-actions {
@@ -387,6 +393,9 @@ html[data-sls-page-theme="dark"] {
 
 [data-sls-kind="notification"] .sls-overlay-card .sls-gate-meta {
   justify-content: flex-start;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
 }
 
 .sls-gate-bar {
@@ -417,10 +426,11 @@ html[data-sls-page-theme="dark"] {
 .sls-gate-meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   flex: 1 1 140px;
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .sls-gate-title {
@@ -430,6 +440,8 @@ html[data-sls-page-theme="dark"] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
   max-width: 100%;
 }
 
@@ -449,6 +461,8 @@ html[data-sls-page-theme="dark"] {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: var(--sls-neutral-tint);
   color: var(--sls-text-muted);
 }

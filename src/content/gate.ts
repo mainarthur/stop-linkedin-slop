@@ -319,6 +319,9 @@ export class GateController {
     const title = doc.createElement('span');
     title.className = 'sls-gate-title';
     title.textContent = displayLabel;
+    if (!hideIdentity) {
+      title.title = displayLabel;
+    }
     metaWrap.appendChild(title);
 
     if (isPromoted) {

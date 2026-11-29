@@ -42,6 +42,16 @@ export function extractSlugFromUrl(href: string): string | null {
   }
 }
 
+export const MAX_WHITELIST_LABEL_LENGTH = 64;
+
+export function truncateLabel(
+  text: string,
+  max = MAX_WHITELIST_LABEL_LENGTH
+): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
 /**
  * Parses user input (LinkedIn profile URL, "in/slug", "company/slug", or display name)
  * into a canonical WhitelistEntry.
@@ -54,7 +64,7 @@ export function parseWhitelistInput(raw: string): WhitelistEntry | null {
   if (bareMatch) {
     const slug = extractSlugFromUrl(`/${trimmed}`);
     if (slug) {
-      return { id: slug, label: slug, kind: 'slug' };
+      return { id: slug, label: truncateLabel(slug), kind: 'slug' };
     }
   }
 
@@ -70,7 +80,7 @@ export function parseWhitelistInput(raw: string): WhitelistEntry | null {
         : `https://${trimmed}`;
     const slug = extractSlugFromUrl(candidate);
     if (slug) {
-      return { id: slug, label: slug, kind: 'slug' };
+      return { id: slug, label: truncateLabel(slug), kind: 'slug' };
     }
     return null;
   }
@@ -81,7 +91,7 @@ export function parseWhitelistInput(raw: string): WhitelistEntry | null {
 
   return {
     id: `name:${normalized}`,
-    label: displayLabel,
+    label: truncateLabel(displayLabel),
     kind: 'name',
   };
 }
@@ -102,7 +112,8 @@ export function normalizeWhitelist(raw: unknown): WhitelistEntry[] {
       kind === 'slug'
         ? record.id.trim().toLowerCase()
         : `name:${normalizeName(record.id.replace(/^name:/i, ''))}`;
-    const label = record.label.trim().replace(/\s+/g, ' ');
+    const cleanedLabel = record.label.trim().replace(/\s+/g, ' ');
+    const label = cleanedLabel ? truncateLabel(cleanedLabel) : '';
     if (!id || !label || seen.has(id)) continue;
     seen.add(id);
     result.push({ id, label, kind });
@@ -148,19 +159,29 @@ export function createEntryFromAuthor(
   name: string | null,
   slug: string | null
 ): WhitelistEntry | null {
+  const cleanedName = name?.trim().replace(/\s+/g, ' ') || '';
   if (slug) {
     const normalizedSlug = slug.trim().toLowerCase();
+    let label: string;
+    if (cleanedName) {
+      const combined = `${cleanedName} (${normalizedSlug})`;
+      label =
+        combined.length <= MAX_WHITELIST_LABEL_LENGTH
+          ? combined
+          : truncateLabel(cleanedName);
+    } else {
+      label = truncateLabel(normalizedSlug);
+    }
     return {
       id: normalizedSlug,
-      label: name?.trim() ? `${name.trim()} (${normalizedSlug})` : normalizedSlug,
+      label,
       kind: 'slug',
     };
   }
-  if (name?.trim()) {
-    const cleaned = name.trim().replace(/\s+/g, ' ');
+  if (cleanedName) {
     return {
-      id: `name:${cleaned.toLowerCase()}`,
-      label: cleaned,
+      id: `name:${cleanedName.toLowerCase()}`,
+      label: truncateLabel(cleanedName),
       kind: 'name',
     };
   }

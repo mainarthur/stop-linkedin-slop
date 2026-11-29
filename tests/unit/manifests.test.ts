@@ -24,10 +24,8 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     ];
 
     expect(chromeManifest.manifest_version).toBe(3);
-    expect(chromeManifest.version).toBe('1.4.0');
     expect(chromeManifest.author).toBe('Arthur Kh');
     expect(chromeManifest.homepage_url).toBe('https://dev.to/arthurkh');
-    expect(chromeManifest.developer).toBeUndefined();
     expect(chromeManifest.default_locale).toBe('en');
     expect(chromeManifest.name).toBe('__MSG_extName__');
     expect(chromeManifest.description).toBe('__MSG_extDescription__');

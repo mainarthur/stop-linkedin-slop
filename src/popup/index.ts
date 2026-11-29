@@ -140,8 +140,8 @@ export class PopupController {
       });
     });
 
-    this.bindCheckbox('opt-gate-notifs-per-post', 'gateNotificationsInPerPost');
-    this.bindCheckbox('opt-gate-notifs-full', 'gateNotificationsInFullBlock');
+    this.bindCheckbox('opt-hide-notifs-per-post', 'hideNotificationsInPerPost');
+    this.bindCheckbox('opt-hide-notifs-full', 'hideNotificationsInFullBlock');
     this.bindCheckbox('opt-hide-authors', 'hideAuthorNames');
     this.bindCheckbox('opt-hide-news', 'hideNews');
     this.bindCheckbox('opt-hide-puzzles', 'hidePuzzles');
@@ -361,9 +361,9 @@ export class PopupController {
     this.setText('popup-subtitle', messages.popupSubtitle);
     this.setText('mode-label', messages.modeSectionLabel);
     this.setText('settings-drawer-label', messages.settingsDrawerLabel);
-    this.setText('gate-label', messages.gateSectionLabel);
-    this.setText('lbl-gate-notifs-per-post', messages.optGateNotifsPerPost);
-    this.setText('lbl-gate-notifs-full', messages.optGateNotifsFull);
+    this.setText('hiding-label', messages.hidingSectionLabel);
+    this.setText('lbl-hide-notifs-per-post', messages.optHideNotifsPerPost);
+    this.setText('lbl-hide-notifs-full', messages.optHideNotifsFull);
     this.setText('lbl-hide-authors', messages.optHideAuthors);
     this.setText('distractions-label', messages.distractionsSectionLabel);
     this.setText('lbl-hide-news', messages.optHideNews);
@@ -378,7 +378,14 @@ export class PopupController {
     this.setText('btn-export-settings', messages.btnExport);
     this.setText('btn-import-settings', messages.btnImport);
     this.setText('btn-reset-stats', messages.btnResetStats);
-    this.setText('footer-note', messages.footerNote);
+
+    this.setText('tip-hide-notifs-per-post', messages.tipHideNotifsPerPost);
+    this.setText('tip-hide-notifs-full', messages.tipHideNotifsFull);
+    this.setText('tip-hide-authors', messages.tipHideAuthors);
+    this.setText('tip-hide-news', messages.tipHideNews);
+    this.setText('tip-hide-recs', messages.tipHideRecs);
+    this.setText('tip-hide-puzzles', messages.tipHidePuzzles);
+    this.setText('tip-language', messages.tipLanguage);
 
     this.renderStats(activeLocale);
 
@@ -409,6 +416,7 @@ export class PopupController {
       const mode = btn.dataset.mode as BlockingMode | undefined;
       if (mode) {
         btn.textContent = modeLabels[mode];
+        btn.title = modeHints[mode];
       }
       const checked = mode === this.settings.mode;
       btn.setAttribute('aria-checked', checked ? 'true' : 'false');
@@ -419,22 +427,22 @@ export class PopupController {
     const isFullBlock = this.settings.mode === 'full-block';
     const isPerPost = this.settings.mode === 'per-post';
     const hideAuthorsEnabled =
-      isPerPost || (isFullBlock && this.settings.gateNotificationsInFullBlock);
+      isPerPost || (isFullBlock && this.settings.hideNotificationsInFullBlock);
 
-    const gateHint = this.doc.getElementById('gate-hint');
-    if (gateHint) {
+    const hidingHint = this.doc.getElementById('hiding-hint');
+    if (hidingHint) {
       if (isOff) {
-        gateHint.textContent = messages.gateHintOff;
+        hidingHint.textContent = messages.hidingHintOff;
       } else if (isFullBlock) {
-        gateHint.textContent = this.settings.gateNotificationsInFullBlock
-          ? messages.gateHintFullBlockActive
-          : messages.gateHintFullBlockInactive;
+        hidingHint.textContent = this.settings.hideNotificationsInFullBlock
+          ? messages.hidingHintFullBlockActive
+          : messages.hidingHintFullBlockInactive;
       } else {
-        gateHint.textContent = messages.gateHintPerPost;
+        hidingHint.textContent = messages.hidingHintPerPost;
       }
     }
 
-    this.setSectionDisabled('section-gate', isOff);
+    this.setSectionDisabled('section-hiding', isOff);
     this.setSectionDisabled('section-distractions', isOff);
     this.setSectionDisabled('section-whitelist', !isPerPost);
 
@@ -444,13 +452,13 @@ export class PopupController {
     }
 
     this.setCheckbox(
-      'opt-gate-notifs-per-post',
-      this.settings.gateNotificationsInPerPost,
+      'opt-hide-notifs-per-post',
+      this.settings.hideNotificationsInPerPost,
       !isPerPost
     );
     this.setCheckbox(
-      'opt-gate-notifs-full',
-      this.settings.gateNotificationsInFullBlock,
+      'opt-hide-notifs-full',
+      this.settings.hideNotificationsInFullBlock,
       !isFullBlock
     );
     this.setCheckbox('opt-hide-authors', this.settings.hideAuthorNames, !hideAuthorsEnabled);
@@ -506,6 +514,15 @@ export class PopupController {
         row.setAttribute('aria-disabled', 'true');
       } else {
         row.removeAttribute('aria-disabled');
+      }
+    }
+    const item = el.closest('.setting-item');
+    if (item) {
+      item.classList.toggle('is-disabled', disabled);
+      if (disabled) {
+        item.setAttribute('aria-disabled', 'true');
+      } else {
+        item.removeAttribute('aria-disabled');
       }
     }
   }

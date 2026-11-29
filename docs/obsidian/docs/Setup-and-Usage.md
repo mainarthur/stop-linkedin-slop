@@ -39,9 +39,8 @@ npm run package
 ```
 
 To publish a GitHub Release via `.github/workflows/release.yml`:
-1. Ensure `package.json` and `src/manifest.base.json` share the matching `X.Y.Z` version.
-2. Push a matching tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`), or trigger the **Release** workflow manually via `workflow_dispatch`.
-3. *(Optional)* Configure `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets in GitHub Actions to also attach an unlisted Mozilla-signed `.xpi` (`stop-linkedin-slop-vX.Y.Z-firefox-signed.xpi`) for Firefox for Android Stable.
+1. Run `npm run release -- <patch|minor|major|X.Y.Z>` (supports `--dry-run`, `--no-push`, and `--no-verify`) to bump `package.json`, `src/manifest.base.json`, and `package-lock.json`, run `npm run verify`, commit, tag `vX.Y.Z`, and push — or bump those files manually and push a matching tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`), or trigger **Release** via `workflow_dispatch`.
+2. *(Optional)* Configure `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets in GitHub Actions to also attach an unlisted Mozilla-signed `.xpi` (`stop-linkedin-slop-vX.Y.Z-firefox-signed.xpi`) for Firefox for Android Stable.
 
 ## Loading Unpacked Locally
 
@@ -57,7 +56,7 @@ To publish a GitHub Release via `.github/workflows/release.yml`:
 
 ## Modes & Controls
 - **Full Block (default)**: Hides all `/feed/` posts via CSS while keeping *"Start a post"*, search, messaging, notifications, jobs, profiles, and direct post URLs working.
-- **Per-post gate**: Covers each feed post (and optionally notifications) with a non-destructive skeleton overlay featuring **Show** / **Hide** and **+ Whitelist** buttons; whitelisted authors/companies open automatically.
+- **Per-post hiding**: Covers each feed post (and optionally notifications) with a non-destructive skeleton overlay featuring **Show** / **Hide** and **+ Whitelist** buttons; whitelisted authors/companies open automatically.
 - **Off**: Pauses all blocking and removes overlays.
 - **Right-rail & Puzzles toggles**: Independently hide **LinkedIn News**, **"Add to your feed" & Sidebar Ads**, and **Puzzles & Games** (direct `/games/` pages stay playable).
 

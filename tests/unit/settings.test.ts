@@ -5,10 +5,10 @@ import {
   loadSettings,
   normalizeSettings,
   saveSettings,
-  shouldGateNotifications,
+  shouldHideNotifications,
 } from '../../src/shared/settings';
 
-describe('settings normalization and notification gate helper', () => {
+describe('settings normalization and notification hiding helper', () => {
   it('returns safe defaults for invalid or empty storage objects', () => {
     expect(normalizeSettings(undefined)).toEqual(DEFAULT_SETTINGS);
     expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
@@ -25,8 +25,8 @@ describe('settings normalization and notification gate helper', () => {
     const migrated = normalizeSettings({
       mode: 'whitelist-only',
       language: 'zh_CN',
-      gateNotificationsInPerPost: false,
-      gateNotificationsInFullBlock: true,
+      hideNotificationsInPerPost: false,
+      hideNotificationsInFullBlock: true,
       hideAuthorNames: true,
       hideNews: false,
       hidePuzzles: true,
@@ -36,8 +36,8 @@ describe('settings normalization and notification gate helper', () => {
     expect(migrated).toEqual({
       mode: 'per-post',
       language: 'zh-CN',
-      gateNotificationsInPerPost: false,
-      gateNotificationsInFullBlock: true,
+      hideNotificationsInPerPost: false,
+      hideNotificationsInFullBlock: true,
       hideAuthorNames: true,
       hideNews: false,
       hidePuzzles: true,
@@ -48,29 +48,29 @@ describe('settings normalization and notification gate helper', () => {
     expect(normalizeSettings({ language: 'invalid-lang' }).language).toBe('auto');
   });
 
-  it('computes notification gating per mode', () => {
+  it('computes notification hiding per mode', () => {
     expect(
-      shouldGateNotifications({
+      shouldHideNotifications({
         ...DEFAULT_SETTINGS,
         mode: 'per-post',
-        gateNotificationsInPerPost: true,
+        hideNotificationsInPerPost: true,
       })
     ).toBe(true);
     expect(
-      shouldGateNotifications({
+      shouldHideNotifications({
         ...DEFAULT_SETTINGS,
         mode: 'full-block',
-        gateNotificationsInFullBlock: false,
+        hideNotificationsInFullBlock: false,
       })
     ).toBe(false);
     expect(
-      shouldGateNotifications({
+      shouldHideNotifications({
         ...DEFAULT_SETTINGS,
         mode: 'full-block',
-        gateNotificationsInFullBlock: true,
+        hideNotificationsInFullBlock: true,
       })
     ).toBe(true);
-    expect(shouldGateNotifications({ ...DEFAULT_SETTINGS, mode: 'off' })).toBe(false);
+    expect(shouldHideNotifications({ ...DEFAULT_SETTINGS, mode: 'off' })).toBe(false);
   });
 
   it('falls back cleanly to storage.local without split-brain when storage.sync quota fails and serializes concurrent writes', async () => {

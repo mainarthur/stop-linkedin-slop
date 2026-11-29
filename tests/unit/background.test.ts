@@ -26,7 +26,7 @@ describe('background badge sync worker', () => {
     expect(setBadgeText).toHaveBeenCalledWith({ text: 'BLK' });
 
     await syncActionBadge({ ...DEFAULT_SETTINGS, mode: 'per-post' });
-    expect(setBadgeText).toHaveBeenCalledWith({ text: 'GATE' });
+    expect(setBadgeText).toHaveBeenCalledWith({ text: 'HIDE' });
 
     await syncActionBadge({ ...DEFAULT_SETTINGS, mode: 'off' });
     expect(setBadgeText).toHaveBeenCalledWith({ text: 'OFF' });
@@ -35,7 +35,7 @@ describe('background badge sync worker', () => {
   it('loads settings from storage and syncs the badge', async () => {
     const loaded = await syncAllFromStorage();
     expect(loaded.mode).toBe('per-post');
-    expect(setBadgeText).toHaveBeenCalledWith({ text: 'GATE' });
+    expect(setBadgeText).toHaveBeenCalledWith({ text: 'HIDE' });
     expect(STORAGE_KEY).toBe('sls_settings');
   });
 });

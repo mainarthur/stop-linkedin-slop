@@ -177,19 +177,37 @@ body {
   color: var(--accent-text);
 }
 
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  cursor: pointer;
   font-size: 12px;
   min-height: 22px;
 }
 
-.toggle-row span {
-  order: 1;
+.setting-label {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--text);
+  cursor: pointer;
+}
+
+.toggle-row.is-disabled .setting-label {
+  cursor: not-allowed;
+}
+
+.setting-desc {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
 }
 
 .toggle-row input[type="checkbox"] {
@@ -351,7 +369,7 @@ code {
   opacity: 0.48;
 }
 
-.section:not(.is-disabled) .toggle-row.is-disabled {
+.section:not(.is-disabled) .setting-item.is-disabled {
   opacity: 0.48;
 }
 
@@ -621,6 +639,10 @@ code {
   .select-row {
     font-size: 14px;
     min-height: 36px;
+  }
+
+  .setting-desc {
+    font-size: 12px;
   }
 
   .settings-drawer-summary {

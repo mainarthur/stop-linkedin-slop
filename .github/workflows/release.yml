@@ -116,7 +116,7 @@ jobs:
           {
             echo "## Stop LinkedIn Slop ${TAG}"
             echo ""
-            echo "Cross-browser MV3 LinkedIn feed blocker and skeleton-overlay per-post gate for Chrome and Firefox (zero network interception)."
+            echo "Cross-browser MV3 LinkedIn feed blocker and skeleton-overlay per-post hider for Chrome and Firefox (zero network interception)."
             echo ""
             echo "### Release Artifacts"
             echo "- \`stop-linkedin-slop-v${VERSION}-chrome.zip\` — Chrome / Chromium MV3 bundle"

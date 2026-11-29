@@ -273,7 +273,7 @@ function isLikelyFeedPost(
 
   if (isExplicit) return true;
 
-  // Let explicit post elements own the gate & URN key instead of their outer structural wrapper.
+  // Let explicit post elements own the overlay & URN key instead of their outer structural wrapper.
   if (el.querySelector(EXPLICIT_FEED_POST_SELECTOR_STR)) {
     return false;
   }
@@ -312,7 +312,7 @@ function removeMultiPostWrappers(candidates: HTMLElement[]): HTMLElement[] {
 
 /**
  * Removes any matched element whose ancestor is also in the candidate set
- * so nested/quoted reposts are never double-gated.
+ * so nested/quoted reposts are never double-hidden.
  */
 function filterOutNested(candidates: HTMLElement[]): HTMLElement[] {
   const set = new Set<HTMLElement>(candidates);

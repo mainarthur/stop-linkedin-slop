@@ -7,12 +7,12 @@ import {
   loadSettings,
   normalizeSettings,
   saveSettings,
-  shouldGateNotifications,
+  shouldHideNotifications,
   subscribeSettings,
 } from '../shared/settings';
 import { WhitelistEntry } from '../shared/whitelist';
 import { recordHiddenPosts, syncStatsForMode } from '../shared/stats';
-import { GateController } from './gate';
+import { OverlayController } from './overlay';
 import { syncFullBlockPlaceholder } from './placeholder';
 import { tagRightRailModules, tagStandalonePuzzles } from './right-rail';
 import { syncPageTheme } from './theme';
@@ -35,8 +35,8 @@ export function applyRootAttributes(
   setAttrIfChanged(rootEl, 'data-sls-mode', settings.mode);
   setAttrIfChanged(
     rootEl,
-    'data-sls-gate-notifs',
-    shouldGateNotifications(settings) ? 'true' : 'false'
+    'data-sls-hide-notifs',
+    shouldHideNotifications(settings) ? 'true' : 'false'
   );
   const hideRailActive = route === 'home-feed' && settings.mode !== 'off';
   setAttrIfChanged(
@@ -95,7 +95,7 @@ export class ContentEngine {
   private pendingHiddenPosts = 0;
   private unsubscribeStorage: (() => void) | null = null;
   private cleanupListeners: Array<() => void> = [];
-  private readonly gate = new GateController();
+  private readonly overlay = new OverlayController();
 
   private readonly skipInitialLoad: boolean;
 
@@ -156,7 +156,7 @@ export class ContentEngine {
     void recordHiddenPosts(delta).catch(() => {});
   }
 
-  private readonly handleSwitchToGate = (): void => {
+  private readonly handleSwitchToPerPost = (): void => {
     this.settings = normalizeSettings({ ...this.settings, mode: 'per-post' });
     this.reconcile();
     void saveSettings({ mode: 'per-post' });
@@ -302,7 +302,7 @@ export class ContentEngine {
 
     this.unsubscribeStorage?.();
     this.unsubscribeStorage = null;
-    this.gate.clearAllGates(this.doc);
+    this.overlay.clearAllOverlays(this.doc);
     this.doc.querySelectorAll('.sls-placeholder-card[data-sls-ui="true"]').forEach((el) => el.remove());
     tagRightRailModules(this.doc, false);
     tagStandalonePuzzles(this.doc, true);
@@ -317,7 +317,7 @@ export class ContentEngine {
     const loc = this.doc.defaultView?.location ?? globalThis.location;
     if (loc?.href && loc.href !== this.lastHref) {
       this.lastHref = loc.href;
-      this.gate.resetSessionOverrides();
+      this.overlay.resetSessionOverrides();
     }
     this.route = classifyRoute(loc);
     syncPageTheme(this.doc);
@@ -361,7 +361,7 @@ export class ContentEngine {
 
       if (this.route === 'home-feed') {
         if (this.settings.mode === 'per-post') {
-          this.gate.applyFeedGates(
+          this.overlay.applyFeedOverlays(
             this.doc,
             this.settings,
             this.handleWhitelistToggle,
@@ -371,13 +371,13 @@ export class ContentEngine {
             this.handlePostHidden
           );
         } else {
-          this.gate.clearAllGates(this.doc);
+          this.overlay.clearAllOverlays(this.doc);
         }
         syncFullBlockPlaceholder(
           this.doc,
           this.settings,
           this.route,
-          this.handleSwitchToGate,
+          this.handleSwitchToPerPost,
           uiLocale
         );
         tagRightRailModules(this.doc, this.settings.mode !== 'off', domLocale);
@@ -389,12 +389,12 @@ export class ContentEngine {
           this.doc,
           this.settings,
           this.route,
-          this.handleSwitchToGate,
+          this.handleSwitchToPerPost,
           uiLocale
         );
         tagRightRailModules(this.doc, false, domLocale);
-        if (shouldGateNotifications(this.settings)) {
-          this.gate.applyNotificationGates(
+        if (shouldHideNotifications(this.settings)) {
+          this.overlay.applyNotificationOverlays(
             this.doc,
             this.settings,
             this.handleWhitelistToggle,
@@ -403,18 +403,18 @@ export class ContentEngine {
             domLocale
           );
         } else {
-          this.gate.clearAllGates(this.doc);
+          this.overlay.clearAllOverlays(this.doc);
         }
         return;
       }
 
       // 'other': /feed/update/..., /posts/..., /messaging/, /jobs/, /in/..., etc.
-      this.gate.clearAllGates(this.doc);
+      this.overlay.clearAllOverlays(this.doc);
       syncFullBlockPlaceholder(
         this.doc,
         this.settings,
         this.route,
-        this.handleSwitchToGate,
+        this.handleSwitchToPerPost,
         uiLocale
       );
       tagRightRailModules(this.doc, false, domLocale);

@@ -72,8 +72,8 @@ describe('PopupController', () => {
     expect(wlSection.hidden).toBe(true);
     expect(drawer.open).toBe(false);
 
-    expect(checkbox('opt-gate-notifs-full').disabled).toBe(false);
-    expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(true);
+    expect(checkbox('opt-hide-notifs-full').disabled).toBe(false);
+    expect(checkbox('opt-hide-notifs-per-post').disabled).toBe(true);
     expect(checkbox('opt-hide-authors').disabled).toBe(true);
     expect(checkbox('opt-hide-news').disabled).toBe(false);
     expect(checkbox('opt-hide-recs').disabled).toBe(false);
@@ -81,27 +81,27 @@ describe('PopupController', () => {
     expect(wlInput.disabled).toBe(true);
     expect(wlSubmit.disabled).toBe(true);
 
-    // Enabling Full Block notification gating unlocks Hide author names
-    checkbox('opt-gate-notifs-full').checked = true;
-    checkbox('opt-gate-notifs-full').dispatchEvent(new Event('change'));
+    // Enabling Full Block notification hiding unlocks Hide author names
+    checkbox('opt-hide-notifs-full').checked = true;
+    checkbox('opt-hide-notifs-full').dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 10));
     expect(checkbox('opt-hide-authors').disabled).toBe(false);
 
-    // 2. Switch to Per-post gate via ArrowRight keyboard navigation
+    // 2. Switch to Per-post hiding via ArrowRight keyboard navigation
     const fullBtn = document.querySelector('.seg-btn[data-mode="full-block"]') as HTMLButtonElement;
-    const gateBtn = document.querySelector('.seg-btn[data-mode="per-post"]') as HTMLButtonElement;
+    const perPostBtn = document.querySelector('.seg-btn[data-mode="per-post"]') as HTMLButtonElement;
     fullBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post gate');
+    expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post hiding');
     expect(document.getElementById('stat-primary-value')?.textContent).toBe('12');
     expect(document.getElementById('stat-primary-label')?.textContent).toBe('Posts hidden');
     expect(wlSection.hidden).toBe(false);
-    expect(gateBtn.tabIndex).toBe(0);
+    expect(perPostBtn.tabIndex).toBe(0);
     expect(fullBtn.tabIndex).toBe(-1);
     expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
-    expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(false);
-    expect(checkbox('opt-gate-notifs-full').disabled).toBe(true);
+    expect(checkbox('opt-hide-notifs-per-post').disabled).toBe(false);
+    expect(checkbox('opt-hide-notifs-full').disabled).toBe(true);
     expect(checkbox('opt-hide-authors').disabled).toBe(false);
     expect(wlInput.disabled).toBe(false);
     expect(wlSubmit.disabled).toBe(false);
@@ -148,7 +148,7 @@ describe('PopupController', () => {
     expect(document.getElementById('stat-primary-value')?.textContent).toBe('—');
     expect(document.getElementById('stat-primary-label')?.textContent).toBe('Protection paused');
     expect(wlSection.hidden).toBe(true);
-    expect(document.getElementById('section-gate')?.classList.contains('is-disabled')).toBe(true);
+    expect(document.getElementById('section-hiding')?.classList.contains('is-disabled')).toBe(true);
     expect(
       document.getElementById('section-distractions')?.classList.contains('is-disabled')
     ).toBe(true);
@@ -185,7 +185,26 @@ describe('PopupController', () => {
     expect(document.getElementById('stat-primary-value')?.textContent).toBe('42');
     expect(document.getElementById('backup-status')?.textContent).toBe('Settings imported.');
 
-    // 5. Language selector: lists auto + 36 languages, switches to RTL Arabic, and restores LTR
+    // 5. Setting descriptions: inline under each setting with aria-describedby wiring and localization
+    expect(document.querySelectorAll('.info-tip-btn')).toHaveLength(0);
+    const controlToDesc: Array<[string, string]> = [
+      ['opt-hide-notifs-per-post', 'tip-hide-notifs-per-post'],
+      ['opt-hide-notifs-full', 'tip-hide-notifs-full'],
+      ['opt-hide-authors', 'tip-hide-authors'],
+      ['opt-hide-news', 'tip-hide-news'],
+      ['opt-hide-recs', 'tip-hide-recs'],
+      ['opt-hide-puzzles', 'tip-hide-puzzles'],
+      ['opt-language', 'tip-language'],
+    ];
+    for (const [controlId, descId] of controlToDesc) {
+      const control = document.getElementById(controlId);
+      const desc = document.getElementById(descId);
+      expect(control?.getAttribute('aria-describedby')).toBe(descId);
+      expect(desc?.classList.contains('setting-desc')).toBe(true);
+      expect(desc?.textContent?.trim().length).toBeGreaterThan(10);
+    }
+
+    // 6. Language selector: lists auto + 36 languages, switches to RTL Arabic, and restores LTR
     const langSelect = document.getElementById('opt-language') as HTMLSelectElement;
     expect(langSelect.options).toHaveLength(37);
 
@@ -197,6 +216,7 @@ describe('PopupController', () => {
     expect(document.documentElement.lang).toBe('ar');
     expect((store[STORAGE_KEY] as { language: string }).language).toBe('ar');
     expect(document.getElementById('mode-pill')?.textContent).toBe('تغطية كل منشور');
+    expect(document.getElementById('tip-hide-news')?.textContent).not.toContain('Trending Now');
 
     langSelect.value = 'auto';
     langSelect.dispatchEvent(new Event('change'));

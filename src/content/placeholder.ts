@@ -10,7 +10,7 @@ export function syncFullBlockPlaceholder(
   doc: Document,
   settings: ExtensionSettings,
   route: RouteKind,
-  onSwitchToGate: () => void,
+  onSwitchToPerPost: () => void,
   locale: SupportedLocale = 'en'
 ): void {
   const existing = doc.querySelector<HTMLElement>('.sls-placeholder-card[data-sls-ui="true"]');
@@ -29,7 +29,7 @@ export function syncFullBlockPlaceholder(
   if (!mainEl) return;
 
   const card = existing ?? doc.createElement('section');
-  placeholderHandlers.set(card, onSwitchToGate);
+  placeholderHandlers.set(card, onSwitchToPerPost);
   const msg = getContentMessages(locale);
 
   if (!existing) {

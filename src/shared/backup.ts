@@ -16,8 +16,8 @@ const RECOGNIZED_SETTING_KEYS = [
   'hideNews',
   'hidePuzzles',
   'hideSidebarRecommendations',
-  'gateNotificationsInPerPost',
-  'gateNotificationsInFullBlock',
+  'hideNotificationsInPerPost',
+  'hideNotificationsInFullBlock',
   'hideAuthorNames',
 ] as const;
 

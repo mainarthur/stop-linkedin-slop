@@ -1,151 +1,162 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Stop LinkedIn Slop</title>
-    <link rel="stylesheet" href="popup.css" />
-  </head>
-  <body>
-    <main class="popup">
-      <header class="popup-header">
-        <div>
-          <h1 id="popup-title" class="popup-title">Stop LinkedIn Slop</h1>
-          <p id="popup-subtitle" class="popup-subtitle">Feed control without breaking LinkedIn</p>
-        </div>
-        <span id="mode-pill" class="mode-pill" data-mode="full-block">Full Block</span>
-      </header>
 
-      <section id="section-stats" class="section stats-card" data-mode="full-block" aria-live="polite">
-        <div id="stat-primary-value" class="stat-value">0</div>
-        <div id="stat-primary-label" class="stat-label">Days without LinkedIn slop</div>
-        <div id="stat-secondary" class="stat-secondary">Active today</div>
-      </section>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Stop LinkedIn Slop</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
 
-      <section class="section" aria-labelledby="mode-label">
-        <div id="mode-label" class="section-label">Blocking mode</div>
-        <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
-          <button
-            type="button"
-            class="seg-btn"
-            role="radio"
-            aria-checked="true"
-            tabindex="0"
-            data-mode="full-block"
-          >
-            Full Block
-          </button>
-          <button
-            type="button"
-            class="seg-btn"
-            role="radio"
-            aria-checked="false"
-            tabindex="-1"
-            data-mode="per-post"
-          >
-            Per-post gate
-          </button>
-          <button
-            type="button"
-            class="seg-btn"
-            role="radio"
-            aria-checked="false"
-            tabindex="-1"
-            data-mode="off"
-          >
-            Off
-          </button>
-        </div>
-        <p id="mode-hint" class="hint-text">
-          Hides all home feed posts while keeping search, messaging, notifications, jobs, and profiles working.
-        </p>
-      </section>
+<body>
+  <main class="popup">
+    <header class="popup-header">
+      <div>
+        <h1 id="popup-title" class="popup-title">Stop LinkedIn Slop</h1>
+        <p id="popup-subtitle" class="popup-subtitle">Feed control without breaking LinkedIn</p>
+      </div>
+      <span id="mode-pill" class="mode-pill" data-mode="full-block">Full Block</span>
+    </header>
 
-      <section id="section-whitelist" class="section" hidden>
-        <div class="section-header">
-          <div id="whitelist-label" class="section-label">Author Whitelist (Per-post gate)</div>
-          <span id="whitelist-count" class="section-count" hidden></span>
-        </div>
-        <form id="whitelist-form" class="whitelist-form">
-          <input
-            id="whitelist-input"
-            type="text"
-            placeholder="Name, in/slug, or profile URL"
-            aria-label="Whitelist LinkedIn author or profile URL"
-          />
-          <button id="whitelist-add-btn" type="submit" class="add-btn">Add</button>
-        </form>
-        <p id="whitelist-error" class="error-text" role="status" aria-live="polite" hidden></p>
-        <div id="whitelist-list" class="whitelist-list"></div>
-        <p id="whitelist-empty" class="hint-text">
-          Add a name, slug (<code>in/alice</code>), or profile URL — or tap <code>+ Whitelist</code> on any post.
-        </p>
-      </section>
+    <section id="section-stats" class="section stats-card" data-mode="full-block" aria-live="polite">
+      <div id="stat-primary-value" class="stat-value">0</div>
+      <div id="stat-primary-label" class="stat-label">Days without LinkedIn slop</div>
+      <div id="stat-secondary" class="stat-secondary">Active today</div>
+    </section>
 
-      <details id="settings-drawer" class="settings-drawer">
-        <summary id="settings-drawer-summary" class="settings-drawer-summary">
-          <span id="settings-drawer-label">Settings &amp; Backup</span>
-          <span class="drawer-chevron" aria-hidden="true"></span>
-        </summary>
-        <div class="settings-drawer-body">
-          <section id="section-gate" class="section">
-            <div id="gate-label" class="section-label">Gate &amp; Privacy</div>
-            <label class="toggle-row">
-              <input type="checkbox" id="opt-gate-notifs-per-post" />
-              <span id="lbl-gate-notifs-per-post">Gate notifications (Per-post mode)</span>
-            </label>
-            <label class="toggle-row">
-              <input type="checkbox" id="opt-gate-notifs-full" />
-              <span id="lbl-gate-notifs-full">Gate notifications (Full Block mode)</span>
-            </label>
-            <label class="toggle-row">
-              <input type="checkbox" id="opt-hide-authors" />
-              <span id="lbl-hide-authors">Hide author names on overlays</span>
-            </label>
-            <p id="gate-hint" class="hint-text">
-              Enable notification gating above to mask author names in Full Block mode.
-            </p>
-          </section>
+    <section class="section" aria-labelledby="mode-label">
+      <div id="mode-label" class="section-label">Blocking mode</div>
+      <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+        <button type="button" class="seg-btn" role="radio" aria-checked="true" tabindex="0" data-mode="full-block">
+          Full Block
+        </button>
+        <button type="button" class="seg-btn" role="radio" aria-checked="false" tabindex="-1" data-mode="per-post">
+          Per-post hiding
+        </button>
+        <button type="button" class="seg-btn" role="radio" aria-checked="false" tabindex="-1" data-mode="off">
+          Off
+        </button>
+      </div>
+      <p id="mode-hint" class="hint-text">
+        Hides all home feed posts while keeping search, messaging, notifications, jobs, and profiles working.
+      </p>
+    </section>
 
-          <section id="section-distractions" class="section">
-            <div id="distractions-label" class="section-label">Distractions</div>
-            <label class="toggle-row">
-              <input type="checkbox" id="opt-hide-news" />
-              <span id="lbl-hide-news">Hide LinkedIn News</span>
-            </label>
-            <label class="toggle-row">
-              <input type="checkbox" id="opt-hide-recs" />
-              <span id="lbl-hide-recs">Hide "Add to your feed" &amp; Sidebar Ads</span>
-            </label>
-            <label class="toggle-row">
-              <input type="checkbox" id="opt-hide-puzzles" />
-              <span id="lbl-hide-puzzles">Hide Puzzles &amp; Games</span>
-            </label>
-            <p id="distractions-hint" class="hint-text">News &amp; sidebar toggles apply on Home feed; direct <code>/games/</code> links stay playable.</p>
-          </section>
+    <section id="section-whitelist" class="section" hidden>
+      <div class="section-header">
+        <div id="whitelist-label" class="section-label">Author Whitelist (Per-post hiding)</div>
+        <span id="whitelist-count" class="section-count" hidden></span>
+      </div>
+      <form id="whitelist-form" class="whitelist-form">
+        <input id="whitelist-input" type="text" placeholder="Name, in/slug, or profile URL"
+          aria-label="Whitelist LinkedIn author or profile URL" />
+        <button id="whitelist-add-btn" type="submit" class="add-btn">Add</button>
+      </form>
+      <p id="whitelist-error" class="error-text" role="status" aria-live="polite" hidden></p>
+      <div id="whitelist-list" class="whitelist-list"></div>
+      <p id="whitelist-empty" class="hint-text">
+        Add a name, slug (<code>in/alice</code>), or profile URL — or tap <code>+ Whitelist</code> on any post.
+      </p>
+    </section>
 
-          <section id="section-language" class="section section-compact">
-            <label class="select-row" for="opt-language">
-              <span id="lbl-language">Language</span>
-              <select id="opt-language" class="lang-select" aria-labelledby="lbl-language"></select>
-            </label>
-          </section>
-
-          <section id="section-backup" class="section">
-            <div id="backup-label" class="section-label">Backup &amp; Data</div>
-            <div class="backup-actions">
-              <button id="btn-export-settings" type="button" class="secondary-btn">Export JSON</button>
-              <button id="btn-import-settings" type="button" class="secondary-btn">Import JSON</button>
-              <button id="btn-reset-stats" type="button" class="secondary-btn">Reset stats</button>
-              <input id="import-file-input" type="file" accept="application/json,.json" hidden />
+    <details id="settings-drawer" class="settings-drawer">
+      <summary id="settings-drawer-summary" class="settings-drawer-summary">
+        <span id="settings-drawer-label">Settings &amp; Backup</span>
+        <span class="drawer-chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="settings-drawer-body">
+        <section id="section-hiding" class="section">
+          <div id="hiding-label" class="section-label">Hiding &amp; Privacy</div>
+          <div class="setting-item">
+            <div class="toggle-row">
+              <label id="lbl-hide-notifs-per-post" class="setting-label" for="opt-hide-notifs-per-post">Hide
+                notifications (Per-post mode)</label>
+              <input type="checkbox" id="opt-hide-notifs-per-post" aria-describedby="tip-hide-notifs-per-post" />
             </div>
-            <p id="backup-status" class="hint-text" role="status" aria-live="polite" hidden></p>
-          </section>
-        </div>
-      </details>
+            <p id="tip-hide-notifs-per-post" class="setting-desc">Covers notification cards with a skeleton overlay
+              until you tap Show.</p>
+          </div>
+          <div class="setting-item">
+            <div class="toggle-row">
+              <label id="lbl-hide-notifs-full" class="setting-label" for="opt-hide-notifs-full">Hide notifications
+                (Full Block mode)</label>
+              <input type="checkbox" id="opt-hide-notifs-full" aria-describedby="tip-hide-notifs-full" />
+            </div>
+            <p id="tip-hide-notifs-full" class="setting-desc">Also masks cards on the Notifications page while Full
+              Block is active.</p>
+          </div>
+          <div class="setting-item">
+            <div class="toggle-row">
+              <label id="lbl-hide-authors" class="setting-label" for="opt-hide-authors">Hide author names on
+                overlays</label>
+              <input type="checkbox" id="opt-hide-authors" aria-describedby="tip-hide-authors" />
+            </div>
+            <p id="tip-hide-authors" class="setting-desc">Replaces author names with generic labels on hidden cards
+              until opened.</p>
+          </div>
+          <p id="hiding-hint" class="hint-text">
+            Enable notification hiding above to mask author names in Full Block mode.
+          </p>
+        </section>
 
-      <p id="footer-note" class="footer-note">Skeleton-overlay gate · Zero network interception</p>
-    </main>
-    <script src="popup.js"></script>
-  </body>
+        <section id="section-distractions" class="section">
+          <div id="distractions-label" class="section-label">Distractions</div>
+          <div class="setting-item">
+            <div class="toggle-row">
+              <label id="lbl-hide-news" class="setting-label" for="opt-hide-news">Hide LinkedIn News</label>
+              <input type="checkbox" id="opt-hide-news" aria-describedby="tip-hide-news" />
+            </div>
+            <p id="tip-hide-news" class="setting-desc">Hides the LinkedIn News and Trending Now module on the Home
+              feed.</p>
+          </div>
+          <div class="setting-item">
+            <div class="toggle-row">
+              <label id="lbl-hide-recs" class="setting-label" for="opt-hide-recs">Hide "Add to your feed" &amp;
+                Sidebar Ads</label>
+              <input type="checkbox" id="opt-hide-recs" aria-describedby="tip-hide-recs" />
+            </div>
+            <p id="tip-hide-recs" class="setting-desc">Hides right-rail follow suggestions and sidebar ad banners on
+              the Home feed.</p>
+          </div>
+          <div class="setting-item">
+            <div class="toggle-row">
+              <label id="lbl-hide-puzzles" class="setting-label" for="opt-hide-puzzles">Hide Puzzles &amp;
+                Games</label>
+              <input type="checkbox" id="opt-hide-puzzles" aria-describedby="tip-hide-puzzles" />
+            </div>
+            <p id="tip-hide-puzzles" class="setting-desc">Hides puzzle prompts across LinkedIn while keeping direct
+              /games/ pages playable.</p>
+          </div>
+          <p id="distractions-hint" class="hint-text">News &amp; sidebar toggles apply on Home feed; direct
+            <code>/games/</code> links stay playable.</p>
+        </section>
+
+        <section id="section-language" class="section section-compact">
+          <div class="setting-item">
+            <div class="select-row">
+              <label id="lbl-language" class="setting-label" for="opt-language">Language</label>
+              <select id="opt-language" class="lang-select" aria-labelledby="lbl-language"
+                aria-describedby="tip-language"></select>
+            </div>
+            <p id="tip-language" class="setting-desc">Choose the UI language, or leave Auto to match LinkedIn and
+              your browser.</p>
+          </div>
+        </section>
+
+        <section id="section-backup" class="section">
+          <div id="backup-label" class="section-label">Backup &amp; Data</div>
+          <div class="backup-actions">
+            <button id="btn-export-settings" type="button" class="secondary-btn">Export JSON</button>
+            <button id="btn-import-settings" type="button" class="secondary-btn">Import JSON</button>
+            <button id="btn-reset-stats" type="button" class="secondary-btn">Reset stats</button>
+            <input id="import-file-input" type="file" accept="application/json,.json" hidden />
+          </div>
+          <p id="backup-status" class="hint-text" role="status" aria-live="polite" hidden></p>
+        </section>
+      </div>
+    </details>
+  </main>
+  <script src="popup.js"></script>
+</body>
+
 </html>

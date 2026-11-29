@@ -3,27 +3,27 @@
 [![CI](https://github.com/mainarthur/stop-linkedin-slop/actions/workflows/ci.yml/badge.svg)](https://github.com/mainarthur/stop-linkedin-slop/actions/workflows/ci.yml)
 [![Release](https://github.com/mainarthur/stop-linkedin-slop/actions/workflows/release.yml/badge.svg)](https://github.com/mainarthur/stop-linkedin-slop/releases)
 
-A cross-browser extension that hides or gates the LinkedIn home feed, LinkedIn News, sidebar recommendations/ads, and Puzzles & Games — with **zero network interception**, non-destructive DOM preservation, and full **36-language i18n + RTL** support.
+A cross-browser extension that blocks or hides the LinkedIn home feed, LinkedIn News, sidebar recommendations/ads, and Puzzles & Games — with **zero network interception**, non-destructive DOM preservation, and full **36-language i18n + RTL** support.
 
 ---
 
 ## Features
 
 ### Three Blocking Modes
-- **Full Block (default):** Hides home feed posts at `document_start` via CSS and displays a compact **Feed blocked** banner inside the center column (with a quick switch to **Per-post gate**).
-- **Per-post gate:** Covers each feed post (and optionally notifications) with a GPU-composited **Skeleton Overlay** (`sls-gate-overlay`) and a frosted action card featuring **Show** and **+ Whitelist** buttons. Clicking **Show** reveals LinkedIn's untouched native post beneath a slim top bar with a **Hide** toggle.
+- **Full Block (default):** Hides home feed posts at `document_start` via CSS and displays a compact **Feed blocked** banner inside the center column (with a quick switch to **Per-post hiding**).
+- **Per-post hiding:** Covers each feed post (and optionally notifications) with a GPU-composited **Skeleton Overlay** (`sls-hide-overlay`) and a frosted action card featuring **Show** and **+ Whitelist** buttons. Clicking **Show** reveals LinkedIn's untouched native post beneath a slim top bar with a **Hide** toggle.
 - **Off:** Pauses all blocking rules and cleanly removes all overlays and banners.
-- **Focus Dashboard, Local Analytics & JSON Backup:** Shows **Days without LinkedIn slop** in Full Block mode and **Posts hidden** in Per-post gate mode (stored locally, never sent anywhere), keeps **Author Whitelist** on the main view in Per-post gate mode, and tucks toggles, language selector, and **Export / Import JSON** backup inside a collapsible **Settings & Backup** drawer.
+- **Focus Dashboard, Local Analytics & JSON Backup:** Shows **Days without LinkedIn slop** in Full Block mode and **Posts hidden** in Per-post hiding mode (stored locally, never sent anywhere), keeps **Author Whitelist** on the main view in Per-post hiding mode, and tucks toggles, language selector, and **Export / Import JSON** backup inside a collapsible **Settings & Backup** drawer.
 
-### Author Whitelist (Per-post gate)
-- Whitelist authors, companies, or schools by **display name**, **canonical slug** (`in/<slug>`, `company/<slug>`, `school/<slug>`), or **desktop / `/mwlite/` mobile LinkedIn URL** — or tap **+ Whitelist** directly on any gated card.
+### Author Whitelist (Per-post hiding)
+- Whitelist authors, companies, or schools by **display name**, **canonical slug** (`in/<slug>`, `company/<slug>`, `school/<slug>`), or **desktop / `/mwlite/` mobile LinkedIn URL** — or tap **+ Whitelist** directly on any hidden card.
 - **Ad Anti-Spoofing:** Promoted posts only match explicit canonical slugs (`in/...`, `company/...`, `school/...`) and never match by display name.
 
 ### Independent Distraction Toggles
 - **Hide LinkedIn News:** Hides LinkedIn News / Trending Now modules on the home feed.
 - **Hide "Add to your feed" & Sidebar Ads:** Hides right-rail follow recommendations and ad banners.
 - **Hide Puzzles & Games:** Decoupled from LinkedIn News (even when nested inside `#feed-news-module`); direct `/games/` pages remain playable.
-- **Gate & Privacy:** Independently gate `/notifications/` cards in Per-post or Full Block mode, and optionally mask author names on collapsed overlays.
+- **Hiding & Privacy:** Independently hide `/notifications/` cards in Per-post or Full Block mode, and optionally mask author names on collapsed overlays.
 
 ### LinkedIn Features Preserved
 - Top navigation, Search, Messaging (including overlays), Jobs, My Network, Profile pages (including Activity/Posts), *"Start a post"* composer, `/games/`, and direct post links (`/feed/update/...`, `/posts/...`, `/feed/?highlightedUpdateUrn=...`).
@@ -82,6 +82,7 @@ This outputs unpacked MV3 directories to `dist/chrome/` and `dist/firefox/`.
 | :--- | :--- |
 | `npm run build` | Bundle `background.js`, `content.js`, `popup.js`, localized `_locales/`, icons, and manifests into `dist/chrome` & `dist/firefox` |
 | `npm run package` | Package `dist/chrome` (`.zip`) and `dist/firefox` (`.xpi`) into `dist/release/` with `SHA256SUMS.txt` |
+| `npm run release -- <patch\|minor\|major\|X.Y.Z>` | Bump version in `package.json`, `manifest.base.json`, and `package-lock.json`, run `verify`, commit, tag, and push (supports `--dry-run`, `--no-push`, `--no-verify`) |
 | `npm run typecheck` | Run TypeScript typechecking (`tsc --noEmit`) |
 | `npm test` | Run Vitest unit suite (`tests/unit/*.test.ts`) |
 | `npm run lint:firefox` | Run Mozilla `web-ext lint` on `dist/firefox` |
@@ -103,14 +104,15 @@ This outputs unpacked MV3 directories to `dist/chrome/` and `dist/firefox/`.
 │   ├── build.mjs                  # Dual-target esbuild + _locales/ + manifest generator
 │   ├── generate-icons.mjs         # PNG icon generator (16, 32, 48, 128)
 │   ├── package.mjs                # Chrome .zip, Firefox .xpi & SHA256SUMS.txt packager
+│   ├── release.mjs                # Semver bump, verify, git commit/tag & push helper
 │   └── validate-vault.py          # Deterministic Obsidian vault validator
 ├── src/
 │   ├── manifest.base.json         # Shared MV3 base manifest
 │   ├── background/
-│   │   └── index.ts               # MV3 badge sync worker (BLK / GATE / OFF)
+│   │   └── index.ts               # MV3 badge sync worker (BLK / HIDE / OFF)
 │   ├── content/
 │   │   ├── content.css            # Zero-flash pre-paint shield, GPU skeleton overlay & right-rail CSS
-│   │   ├── gate.ts                # Non-destructive Skeleton Overlay & Open Bar controller
+│   │   ├── overlay.ts             # Non-destructive Skeleton Overlay & Open Bar controller
 │   │   ├── index.ts               # ContentEngine (route sync, filtered MutationObserver, theme & i18n)
 │   │   ├── linkedin-dom-terms.ts  # 36-language LinkedIn DOM heuristics
 │   │   ├── placeholder.ts         # Compact Full Block banner card
@@ -143,7 +145,7 @@ See [Architecture Overview](docs/obsidian/docs/Architecture.md) and [Technical D
 ## Release Pipeline & Mozilla AMO Signing
 
 1. **CI (`.github/workflows/ci.yml`):** Runs `npm ci`, checks Chrome version, and executes `npm run verify` on every push to `main` and every pull request.
-2. **Release (`.github/workflows/release.yml`):** Triggered by pushing a `v*` tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`) or manually via `workflow_dispatch`.
+2. **Release (`.github/workflows/release.yml`):** Run `npm run release -- <patch|minor|major|X.Y.Z>` (use `--dry-run` to preview or `--no-push` to keep local) to bump versions, verify, commit, tag `vX.Y.Z`, and push — or push a `v*` tag / trigger `workflow_dispatch` manually.
    - Validates that `package.json`, `src/manifest.base.json`, and the tag `vX.Y.Z` all share the exact same version.
    - Runs `npm run verify` and `npm run package`.
    - **Optional Automatic Firefox Signing:** If `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` (from [Mozilla Add-ons Developer Hub](https://addons.mozilla.org/developers/addon/api/key/)) are set as repository Actions secrets, the workflow runs `npx web-ext sign --channel=unlisted` and attaches `stop-linkedin-slop-v<version>-firefox-signed.xpi` alongside updated `SHA256SUMS.txt`.

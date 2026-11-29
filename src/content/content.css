@@ -44,7 +44,7 @@ html[data-sls-route="home-feed"][data-sls-mode="full-block"] :is(
   display: none !important;
 }
 
-/* 2. Per-post gate pre-paint shield (prevents infinite scroll flash before JS attaches overlay) */
+/* 2. Per-post hiding pre-paint shield (prevents infinite scroll flash before JS attaches overlay) */
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] :is(
   [data-view-name="feed-full-update"],
   [data-testid="main-feed-activity-card"],
@@ -61,7 +61,7 @@ html[data-sls-route="home-feed"][data-sls-mode="per-post"] :is(
   :is(article, div)[data-id^="urn:li:aggregate:"],
   :is(article, div)[data-id^="urn:li:ugcPost:"],
   :is(article, div)[data-id^="urn:li:share:"]
-):not([data-sls-gated]):not([data-sls-gated] *),
+):not([data-sls-hidden]):not([data-sls-hidden] *),
 html[data-sls-route="home-feed"][data-sls-mode="per-post"] :is(
   [data-testid="mainFeed"] [role="listitem"],
   [componentkey*="MainFeed"] [role="listitem"],
@@ -69,22 +69,22 @@ html[data-sls-route="home-feed"][data-sls-mode="per-post"] :is(
   [role="feed"] [role="listitem"],
   #feed-container > article,
   section[data-view-name="feed-container"] > article
-):not([data-sls-gated]):not([data-sls-gated] *):not([data-sls-ui="true"]):not(:has([data-sls-gated])):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)) {
+):not([data-sls-hidden]):not([data-sls-hidden] *):not([data-sls-ui="true"]):not(:has([data-sls-hidden])):not(:has([data-view-name*="share-box"], [data-testid*="share-box"], .share-box-feed-entry__closed-share-box)) {
   visibility: hidden !important;
   min-height: 168px !important;
   max-height: 210px !important;
   overflow: hidden !important;
 }
 
-/* 3. Notification gate pre-paint shield */
-html[data-sls-route="notifications"][data-sls-gate-notifs="true"] :is(
+/* 3. Notification hiding pre-paint shield */
+html[data-sls-route="notifications"][data-sls-hide-notifs="true"] :is(
   article.nt-card,
   div.nt-card,
   li.nt-card-list__item,
   [data-id*="urn:li:fsd_notificationCard"],
   [data-view-name*="notification-card"]
-):not([data-sls-gated]):not([data-sls-gated] *),
-html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="list"] > [role="listitem"]:not([data-sls-gated]):not([data-sls-gated] *):not([data-sls-ui="true"]):not(:has([data-sls-gated])) {
+):not([data-sls-hidden]):not([data-sls-hidden] *),
+html[data-sls-route="notifications"][data-sls-hide-notifs="true"] main [role="list"] > [role="listitem"]:not([data-sls-hidden]):not([data-sls-hidden] *):not([data-sls-ui="true"]):not(:has([data-sls-hidden])) {
   visibility: hidden !important;
   min-height: 80px !important;
   max-height: 104px !important;
@@ -92,7 +92,7 @@ html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="li
 }
 
 /* 4. Non-destructive Skeleton Overlay collapse (preserves LinkedIn native DOM inside) */
-[data-sls-gated="collapsed"] {
+[data-sls-hidden="collapsed"] {
   position: relative !important;
   overflow: hidden !important;
   min-height: 168px !important;
@@ -100,12 +100,12 @@ html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="li
   border-radius: 8px;
 }
 
-[data-sls-gated="collapsed"][data-sls-kind="notification"] {
+[data-sls-hidden="collapsed"][data-sls-kind="notification"] {
   min-height: 80px !important;
   max-height: 104px !important;
 }
 
-[data-sls-gated="collapsed"] > :not([data-sls-ui="true"]) {
+[data-sls-hidden="collapsed"] > :not([data-sls-ui="true"]) {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -194,7 +194,7 @@ html[data-sls-page-theme="dark"] {
   }
 }
 
-.sls-gate-overlay {
+.sls-hide-overlay {
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -355,7 +355,7 @@ html[data-sls-page-theme="dark"] {
   box-sizing: border-box;
 }
 
-.sls-overlay-card .sls-gate-meta {
+.sls-overlay-card .sls-hide-meta {
   justify-content: center;
   flex: 0 1 auto;
   width: 100%;
@@ -363,13 +363,13 @@ html[data-sls-page-theme="dark"] {
   flex-wrap: nowrap;
 }
 
-.sls-overlay-card .sls-gate-actions {
+.sls-overlay-card .sls-hide-actions {
   justify-content: center;
   flex-wrap: wrap;
 }
 
 /* Compact horizontal overlay for notification cards */
-[data-sls-kind="notification"] > .sls-gate-overlay {
+[data-sls-kind="notification"] > .sls-hide-overlay {
   padding: 10px 14px;
 }
 
@@ -391,14 +391,14 @@ html[data-sls-page-theme="dark"] {
   gap: 8px;
 }
 
-[data-sls-kind="notification"] .sls-overlay-card .sls-gate-meta {
+[data-sls-kind="notification"] .sls-overlay-card .sls-hide-meta {
   justify-content: flex-start;
   flex: 1 1 0;
   width: auto;
   min-width: 0;
 }
 
-.sls-gate-bar {
+.sls-hide-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -417,13 +417,13 @@ html[data-sls-page-theme="dark"] {
   box-sizing: border-box;
 }
 
-[data-sls-gated="open"] > .sls-gate-bar {
+[data-sls-hidden="open"] > .sls-hide-bar {
   margin-bottom: 8px;
   border-bottom-left-radius: 4px;
   border-bottom-right-radius: 4px;
 }
 
-.sls-gate-meta {
+.sls-hide-meta {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
@@ -433,7 +433,7 @@ html[data-sls-page-theme="dark"] {
   max-width: 100%;
 }
 
-.sls-gate-title {
+.sls-hide-title {
   font-weight: 600;
   font-size: 13px;
   color: var(--sls-text);
@@ -472,7 +472,7 @@ html[data-sls-page-theme="dark"] {
   color: var(--sls-amber);
 }
 
-.sls-gate-actions {
+.sls-hide-actions {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -601,15 +601,15 @@ html[data-sls-page-theme="dark"] {
 }
 
 @media (max-width: 480px) {
-  [data-sls-gated="collapsed"][data-sls-kind="notification"],
-  html[data-sls-route="notifications"][data-sls-gate-notifs="true"] :is(
+  [data-sls-hidden="collapsed"][data-sls-kind="notification"],
+  html[data-sls-route="notifications"][data-sls-hide-notifs="true"] :is(
     article.nt-card,
     div.nt-card,
     li.nt-card-list__item,
     [data-id*="urn:li:fsd_notificationCard"],
     [data-view-name*="notification-card"]
-  ):not([data-sls-gated]):not([data-sls-gated] *),
-  html[data-sls-route="notifications"][data-sls-gate-notifs="true"] main [role="list"] > [role="listitem"]:not([data-sls-gated]):not([data-sls-gated] *):not([data-sls-ui="true"]):not(:has([data-sls-gated])) {
+  ):not([data-sls-hidden]):not([data-sls-hidden] *),
+  html[data-sls-route="notifications"][data-sls-hide-notifs="true"] main [role="list"] > [role="listitem"]:not([data-sls-hidden]):not([data-sls-hidden] *):not([data-sls-ui="true"]):not(:has([data-sls-hidden])) {
     max-height: 128px !important;
   }
 

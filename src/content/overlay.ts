@@ -18,7 +18,7 @@ import {
   findFeedPosts,
 } from './selectors';
 
-interface GateBarRenderInput {
+interface OverlayRenderInput {
   card: HTMLElement;
   kind: 'post' | 'notification';
   state: 'collapsed' | 'open';
@@ -34,7 +34,7 @@ interface GateBarRenderInput {
   onToggleWhitelist: () => void;
 }
 
-interface GateBarHandlers {
+interface OverlayHandlers {
   onToggleOpen: () => void;
   onToggleWhitelist: () => void;
 }
@@ -59,11 +59,11 @@ function getNativeChildCount(card: HTMLElement): number {
   return count;
 }
 
-export class GateController {
+export class OverlayController {
   private readonly manuallyOpened = new Set<string>();
   private readonly manuallyHidden = new Set<string>();
   private readonly countedHiddenPostKeys = new Set<string>();
-  private readonly barHandlers = new WeakMap<HTMLElement, GateBarHandlers>();
+  private readonly overlayHandlers = new WeakMap<HTMLElement, OverlayHandlers>();
   private readonly postMetaCache = new WeakMap<
     HTMLElement,
     { meta: PostMeta; nativeChildCount: number; domLocale: SupportedLocale }
@@ -90,7 +90,7 @@ export class GateController {
     return meta;
   }
 
-  public applyFeedGates(
+  public applyFeedOverlays(
     root: ParentNode,
     settings: ExtensionSettings,
     onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
@@ -153,7 +153,7 @@ export class GateController {
       ? null
       : matched ?? createEntryFromAuthor(meta.authorName, meta.authorSlug);
 
-    this.renderGateBar({
+    this.renderOverlayShell({
       card,
       kind: 'post',
       state,
@@ -189,7 +189,7 @@ export class GateController {
     });
   }
 
-  public applyNotificationGates(
+  public applyNotificationOverlays(
     root: ParentNode,
     settings: ExtensionSettings,
     onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
@@ -250,7 +250,7 @@ export class GateController {
         ? matched ?? createEntryFromAuthor(meta.actorName, meta.actorSlug)
         : null;
 
-    this.renderGateBar({
+    this.renderOverlayShell({
       card,
       kind: 'notification',
       state,
@@ -293,12 +293,12 @@ export class GateController {
     });
   }
 
-  public clearAllGates(root: ParentNode): void {
-    const shells = root.querySelectorAll<HTMLElement>('.sls-gate-shell[data-sls-ui="true"]');
+  public clearAllOverlays(root: ParentNode): void {
+    const shells = root.querySelectorAll<HTMLElement>('.sls-hide-shell[data-sls-ui="true"]');
     shells.forEach((shell) => shell.remove());
-    const gated = root.querySelectorAll<HTMLElement>('[data-sls-gated]');
-    gated.forEach((el) => {
-      el.removeAttribute('data-sls-gated');
+    const hiddenCards = root.querySelectorAll<HTMLElement>('[data-sls-hidden]');
+    hiddenCards.forEach((el) => {
+      el.removeAttribute('data-sls-hidden');
       el.removeAttribute('data-sls-kind');
     });
   }
@@ -306,7 +306,7 @@ export class GateController {
   private createMetaAndActions(
     doc: Document,
     shell: HTMLElement,
-    input: GateBarRenderInput
+    input: OverlayRenderInput
   ): { metaWrap: HTMLElement; actionsWrap: HTMLElement } {
     const {
       kind,
@@ -323,7 +323,7 @@ export class GateController {
     const msg = getContentMessages(uiLocale);
 
     const metaWrap = doc.createElement('div');
-    metaWrap.className = 'sls-gate-meta';
+    metaWrap.className = 'sls-hide-meta';
 
     if (isUnread && state === 'collapsed') {
       const dot = doc.createElement('span');
@@ -333,7 +333,7 @@ export class GateController {
     }
 
     const title = doc.createElement('span');
-    title.className = 'sls-gate-title';
+    title.className = 'sls-hide-title';
     title.textContent = displayLabel;
     if (!hideIdentity) {
       title.title = displayLabel;
@@ -353,7 +353,7 @@ export class GateController {
     }
 
     const actionsWrap = doc.createElement('div');
-    actionsWrap.className = 'sls-gate-actions';
+    actionsWrap.className = 'sls-hide-actions';
 
     const toggleBtn = doc.createElement('button');
     toggleBtn.type = 'button';
@@ -380,7 +380,7 @@ export class GateController {
     toggleBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      this.barHandlers.get(shell)?.onToggleOpen();
+      this.overlayHandlers.get(shell)?.onToggleOpen();
     });
 
     const appendWhitelistButton = () => {
@@ -402,7 +402,7 @@ export class GateController {
       wlBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        this.barHandlers.get(shell)?.onToggleWhitelist();
+        this.overlayHandlers.get(shell)?.onToggleWhitelist();
       });
       actionsWrap.appendChild(wlBtn);
     };
@@ -470,7 +470,7 @@ export class GateController {
     return skeleton;
   }
 
-  private renderGateBar(input: GateBarRenderInput): void {
+  private renderOverlayShell(input: OverlayRenderInput): void {
     const {
       card,
       kind,
@@ -492,7 +492,7 @@ export class GateController {
       (child): child is HTMLElement =>
         child instanceof HTMLElement &&
         child.getAttribute('data-sls-ui') === 'true' &&
-        child.classList.contains('sls-gate-shell')
+        child.classList.contains('sls-hide-shell')
     );
 
     if (!shell) {
@@ -501,13 +501,13 @@ export class GateController {
       card.prepend(shell);
     }
 
-    this.barHandlers.set(shell, { onToggleOpen, onToggleWhitelist });
+    this.overlayHandlers.set(shell, { onToggleOpen, onToggleWhitelist });
 
-    setAttrIfChanged(card, 'data-sls-gated', state);
+    setAttrIfChanged(card, 'data-sls-hidden', state);
     setAttrIfChanged(card, 'data-sls-kind', kind);
 
     const expectedClass =
-      state === 'collapsed' ? 'sls-gate-shell sls-gate-overlay' : 'sls-gate-shell sls-gate-bar';
+      state === 'collapsed' ? 'sls-hide-shell sls-hide-overlay' : 'sls-hide-shell sls-hide-bar';
     if (shell.className !== expectedClass) {
       shell.className = expectedClass;
     }

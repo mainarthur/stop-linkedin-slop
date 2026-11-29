@@ -10,7 +10,7 @@ export async function syncActionBadge(settings: ExtensionSettings): Promise<void
   if (settings.mode === 'full-block') {
     await setBadge('BLK', '#0a66c2');
   } else if (settings.mode === 'per-post') {
-    await setBadge('GATE', '#057642');
+    await setBadge('HIDE', '#057642');
   } else {
     await setBadge('OFF', '#64748b');
   }

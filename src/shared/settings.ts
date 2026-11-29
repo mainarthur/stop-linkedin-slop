@@ -7,8 +7,8 @@ export type BlockingMode = 'full-block' | 'per-post' | 'off';
 export interface ExtensionSettings {
   mode: BlockingMode;
   language: LanguagePreference;
-  gateNotificationsInPerPost: boolean;
-  gateNotificationsInFullBlock: boolean;
+  hideNotificationsInPerPost: boolean;
+  hideNotificationsInFullBlock: boolean;
   hideAuthorNames: boolean;
   hideNews: boolean;
   hidePuzzles: boolean;
@@ -21,8 +21,8 @@ export const STORAGE_KEY = 'sls_settings';
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   mode: 'full-block',
   language: 'auto',
-  gateNotificationsInPerPost: true,
-  gateNotificationsInFullBlock: false,
+  hideNotificationsInPerPost: true,
+  hideNotificationsInFullBlock: false,
   hideAuthorNames: false,
   hideNews: true,
   hidePuzzles: true,
@@ -57,14 +57,14 @@ export function normalizeSettings(raw: unknown): ExtensionSettings {
   return {
     mode: normalizeMode(obj.mode),
     language: normalizeLanguage(obj.language),
-    gateNotificationsInPerPost:
-      typeof obj.gateNotificationsInPerPost === 'boolean'
-        ? obj.gateNotificationsInPerPost
-        : DEFAULT_SETTINGS.gateNotificationsInPerPost,
-    gateNotificationsInFullBlock:
-      typeof obj.gateNotificationsInFullBlock === 'boolean'
-        ? obj.gateNotificationsInFullBlock
-        : DEFAULT_SETTINGS.gateNotificationsInFullBlock,
+    hideNotificationsInPerPost:
+      typeof obj.hideNotificationsInPerPost === 'boolean'
+        ? obj.hideNotificationsInPerPost
+        : DEFAULT_SETTINGS.hideNotificationsInPerPost,
+    hideNotificationsInFullBlock:
+      typeof obj.hideNotificationsInFullBlock === 'boolean'
+        ? obj.hideNotificationsInFullBlock
+        : DEFAULT_SETTINGS.hideNotificationsInFullBlock,
     hideAuthorNames:
       typeof obj.hideAuthorNames === 'boolean'
         ? obj.hideAuthorNames
@@ -124,12 +124,12 @@ export function subscribeSettings(
   });
 }
 
-export function shouldGateNotifications(settings: ExtensionSettings): boolean {
+export function shouldHideNotifications(settings: ExtensionSettings): boolean {
   if (settings.mode === 'per-post') {
-    return settings.gateNotificationsInPerPost;
+    return settings.hideNotificationsInPerPost;
   }
   if (settings.mode === 'full-block') {
-    return settings.gateNotificationsInFullBlock;
+    return settings.hideNotificationsInFullBlock;
   }
   return false;
 }

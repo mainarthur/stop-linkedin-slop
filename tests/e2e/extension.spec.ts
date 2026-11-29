@@ -209,7 +209,7 @@ async function launchWithExtension(): Promise<{
 }
 
 test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
-  test('Full Block, zero DNR, Skeleton-Overlay Per-post gate (Show/Hide/+ Whitelist), independent News/Puzzles, and Off mode', async () => {
+  test('Full Block, zero DNR, Skeleton-Overlay Per-post hiding (Show/Hide/+ Whitelist), independent News/Puzzles, and Off mode', async () => {
     const { context, extensionId } = await launchWithExtension();
     try {
       await setupLinkedInRoutes(context);
@@ -262,9 +262,9 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });
 
-      // 3. Switch via popup to Per-post gate & verify Skeleton Overlay Show/Hide/+ Whitelist + analytics
+      // 3. Switch via popup to Per-post hiding & verify Skeleton Overlay Show/Hide/+ Whitelist + analytics
       const popupPage = await context.newPage();
-      await test.step('Per-post gate renders skeleton overlays with Show, Hide, and + Whitelist', async () => {
+      await test.step('Per-post hiding renders skeleton overlays with Show, Hide, and + Whitelist', async () => {
         await page.goto('https://www.linkedin.com/feed/');
         await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
 
@@ -277,12 +277,12 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await popupPage.locator('.seg-btn[data-mode="per-post"]').click();
         await expect(popupPage.locator('#section-whitelist')).toBeVisible();
 
-        const aliceOverlay = page.locator('#post-alice > .sls-gate-overlay');
+        const aliceOverlay = page.locator('#post-alice > .sls-hide-overlay');
         await expect(aliceOverlay).toBeVisible();
         await expect(aliceOverlay.locator('.sls-skeleton')).toBeVisible();
         await expect(page.locator('#post-alice .update-components-text')).toBeHidden();
-        await expect(page.locator('#post-ad > .sls-gate-overlay')).toBeVisible();
-        await expect(page.locator('#sdui-post-103 > .sls-gate-overlay')).toBeVisible();
+        await expect(page.locator('#post-ad > .sls-hide-overlay')).toBeVisible();
+        await expect(page.locator('#sdui-post-103 > .sls-hide-overlay')).toBeVisible();
 
         // Debounced hidden-post counter persists to local stats and updates popup hero metric
         await expect(popupPage.locator('#stat-primary-label')).toHaveText('Posts hidden');
@@ -293,7 +293,7 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         // Click Show -> opens native post with slim top bar & Hide button
         await aliceOverlay.locator('.sls-btn-open').click();
         await expect(page.locator('#post-alice .update-components-text')).toBeVisible();
-        const aliceBar = page.locator('#post-alice > .sls-gate-bar');
+        const aliceBar = page.locator('#post-alice > .sls-hide-bar');
         await expect(aliceBar).toBeVisible();
 
         // Click Hide -> restores skeleton overlay
@@ -302,15 +302,15 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#post-alice .update-components-text')).toBeHidden();
 
         // Click + Whitelist on SDUI post -> auto-opens and persists in popup
-        await page.locator('#sdui-post-103 > .sls-gate-overlay .sls-btn-whitelist').click();
+        await page.locator('#sdui-post-103 > .sls-hide-overlay .sls-btn-whitelist').click();
         await expect(page.locator('#sdui-post-103 ._hashed_body')).toBeVisible();
         await expect(
-          page.locator('#sdui-post-103 > .sls-gate-bar .sls-btn-whitelist.is-active')
+          page.locator('#sdui-post-103 > .sls-hide-bar .sls-btn-whitelist.is-active')
         ).toBeVisible();
         await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
 
         // Nested wrapped post + quoted repost stay visible once opened
-        const wrappedOverlay = page.locator('#wrapped-post > .sls-gate-overlay');
+        const wrappedOverlay = page.locator('#wrapped-post > .sls-hide-overlay');
         await expect(wrappedOverlay).toBeVisible();
         await expect(page.locator('#wrapped-post-body')).toBeHidden();
         await wrappedOverlay.locator('.sls-btn-open').click();
@@ -318,11 +318,11 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#quoted-repost-body')).toBeVisible();
 
         // Long author name & slug stay bounded inside overlay card and popup chip (desktop + mobile)
-        const longOverlay = page.locator('#post-long-name > .sls-gate-overlay');
+        const longOverlay = page.locator('#post-long-name > .sls-hide-overlay');
         await expect(longOverlay).toBeVisible();
         const titleOverflow = await longOverlay.evaluate((el) => {
           const card = el.querySelector('.sls-overlay-card') as HTMLElement;
-          const title = el.querySelector('.sls-gate-title') as HTMLElement;
+          const title = el.querySelector('.sls-hide-title') as HTMLElement;
           return title.getBoundingClientRect().right > card.getBoundingClientRect().right + 1;
         });
         expect(titleOverflow).toBe(false);
@@ -367,11 +367,11 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('https://www.linkedin.com/notifications/');
         const notifCard = page.locator('article.nt-card').first();
-        const showBtn = notifCard.locator('.sls-gate-overlay .sls-btn-open');
+        const showBtn = notifCard.locator('.sls-hide-overlay .sls-btn-open');
         await expect(showBtn).toBeVisible();
         await showBtn.click();
         await expect(notifCard.locator('strong')).toBeVisible();
-        await expect(notifCard.locator('.sls-gate-bar .sls-btn-hide')).toBeVisible();
+        await expect(notifCard.locator('.sls-hide-bar .sls-btn-hide')).toBeVisible();
         await page.setViewportSize({ width: 1280, height: 800 });
       });
 
@@ -380,8 +380,8 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await page.goto('https://www.linkedin.com/feed/');
         await popupPage.locator('#opt-language').selectOption('ar');
         await expect(popupPage.locator('html')).toHaveAttribute('dir', 'rtl');
-        await expect(page.locator('#post-alice > .sls-gate-overlay')).toHaveAttribute('dir', 'rtl');
-        await expect(page.locator('#post-alice > .sls-gate-overlay .sls-btn-open')).toHaveText(
+        await expect(page.locator('#post-alice > .sls-hide-overlay')).toHaveAttribute('dir', 'rtl');
+        await expect(page.locator('#post-alice > .sls-hide-overlay .sls-btn-open')).toHaveText(
           'إظهار'
         );
 
@@ -389,11 +389,11 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(popupPage.locator('html')).toHaveAttribute('dir', 'ltr');
 
         await page.goto('https://www.linkedin.com/feed/?lang=de');
-        await expect(page.locator('#post-ad > .sls-gate-overlay')).toHaveAttribute('lang', 'de');
+        await expect(page.locator('#post-ad > .sls-hide-overlay')).toHaveAttribute('lang', 'de');
         await expect(
-          page.locator('#post-ad > .sls-gate-overlay .sls-badge-promoted')
+          page.locator('#post-ad > .sls-hide-overlay .sls-badge-promoted')
         ).toHaveText('Anzeige');
-        await expect(page.locator('#post-ad > .sls-gate-overlay .sls-btn-open')).toHaveText(
+        await expect(page.locator('#post-ad > .sls-hide-overlay .sls-btn-open')).toHaveText(
           'Anzeigen'
         );
       });

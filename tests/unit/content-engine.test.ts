@@ -42,13 +42,13 @@ function mountFeedDom(): void {
   `;
 }
 
-describe('ContentEngine with Skeleton Overlay gate', () => {
+describe('ContentEngine with Skeleton Overlay hiding', () => {
   beforeEach(() => {
     document.documentElement.innerHTML = '';
     window.history.replaceState({}, '', '/feed/');
   });
 
-  it('renders compact Full Block placeholder and switches to per-post skeleton gate on click', () => {
+  it('renders compact Full Block placeholder and switches to per-post skeleton hiding on click', () => {
     mountFeedDom();
     const engine = new ContentEngine(document, { ...DEFAULT_SETTINGS, mode: 'full-block' });
     engine.reconcile();
@@ -62,7 +62,7 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     switchBtn.click();
 
     expect(document.documentElement.getAttribute('data-sls-mode')).toBe('per-post');
-    expect(document.querySelectorAll('.sls-gate-overlay')).toHaveLength(2);
+    expect(document.querySelectorAll('.sls-hide-overlay')).toHaveLength(2);
     engine.stop();
   });
 
@@ -75,10 +75,10 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     const desktopPost = document.getElementById('post-alice')!;
     const mobilePost = document.getElementById('mobile-post-bob')!;
 
-    expect(desktopPost.getAttribute('data-sls-gated')).toBe('collapsed');
-    expect(mobilePost.getAttribute('data-sls-gated')).toBe('collapsed');
+    expect(desktopPost.getAttribute('data-sls-hidden')).toBe('collapsed');
+    expect(mobilePost.getAttribute('data-sls-hidden')).toBe('collapsed');
 
-    const overlay = desktopPost.querySelector('.sls-gate-overlay');
+    const overlay = desktopPost.querySelector('.sls-hide-overlay');
     expect(overlay).not.toBeNull();
     expect(overlay?.querySelector('.sls-skeleton')).not.toBeNull();
     expect(overlay?.querySelectorAll('.sls-skel-line').length).toBeGreaterThanOrEqual(4);
@@ -88,17 +88,17 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     expect(showBtn.textContent).toBe('Show');
     showBtn.click();
 
-    expect(desktopPost.getAttribute('data-sls-gated')).toBe('open');
-    expect(desktopPost.querySelector('.sls-gate-overlay')).toBeNull();
-    const openBar = desktopPost.querySelector('.sls-gate-bar');
+    expect(desktopPost.getAttribute('data-sls-hidden')).toBe('open');
+    expect(desktopPost.querySelector('.sls-hide-overlay')).toBeNull();
+    const openBar = desktopPost.querySelector('.sls-hide-bar');
     expect(openBar).not.toBeNull();
 
     const hideBtn = openBar?.querySelector('.sls-btn-hide') as HTMLButtonElement;
     expect(hideBtn.textContent).toBe('Hide');
     hideBtn.click();
 
-    expect(desktopPost.getAttribute('data-sls-gated')).toBe('collapsed');
-    expect(desktopPost.querySelector('.sls-gate-overlay .sls-skeleton')).not.toBeNull();
+    expect(desktopPost.getAttribute('data-sls-hidden')).toBe('collapsed');
+    expect(desktopPost.querySelector('.sls-hide-overlay .sls-skeleton')).not.toBeNull();
     engine.stop();
   });
 
@@ -109,13 +109,13 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     engine.reconcile();
 
     const mobilePost = document.getElementById('mobile-post-bob')!;
-    expect(mobilePost.getAttribute('data-sls-gated')).toBe('collapsed');
+    expect(mobilePost.getAttribute('data-sls-hidden')).toBe('collapsed');
 
     const wlBtn = mobilePost.querySelector('.sls-btn-whitelist') as HTMLButtonElement;
     expect(wlBtn.textContent).toBe('+ Whitelist');
     wlBtn.click();
 
-    expect(mobilePost.getAttribute('data-sls-gated')).toBe('open');
+    expect(mobilePost.getAttribute('data-sls-hidden')).toBe('open');
     const wlActiveBtn = mobilePost.querySelector('.sls-btn-whitelist.is-active');
     expect(wlActiveBtn?.textContent).toBe('✓ Whitelisted');
     expect(wlActiveBtn?.getAttribute('aria-pressed')).toBe('true');
@@ -133,13 +133,13 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     engine.reconcile();
 
     const desktopPost = document.getElementById('post-alice')!;
-    expect(desktopPost.querySelector('.sls-gate-title')?.textContent).toBe('Hidden post');
+    expect(desktopPost.querySelector('.sls-hide-title')?.textContent).toBe('Hidden post');
     expect(desktopPost.querySelector('.sls-btn-whitelist')).toBeNull();
     expect(window.localStorage.length).toBe(0);
 
     (desktopPost.querySelector('.sls-btn-open') as HTMLButtonElement).click();
-    expect(desktopPost.getAttribute('data-sls-gated')).toBe('open');
-    expect(desktopPost.querySelector('.sls-gate-title')?.textContent).toBe('Alice Engineer');
+    expect(desktopPost.getAttribute('data-sls-hidden')).toBe('open');
+    expect(desktopPost.querySelector('.sls-hide-title')?.textContent).toBe('Alice Engineer');
     expect(desktopPost.querySelector('.sls-btn-whitelist')?.textContent).toBe('+ Whitelist');
     expect(window.localStorage.length).toBe(0);
     engine.stop();
@@ -161,14 +161,14 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     const engine = new ContentEngine(document, {
       ...DEFAULT_SETTINGS,
       mode: 'per-post',
-      gateNotificationsInPerPost: true,
+      hideNotificationsInPerPost: true,
     });
     engine.reconcile();
 
     const card = document.querySelector('.nt-card')!;
-    expect(card.getAttribute('data-sls-gated')).toBe('collapsed');
+    expect(card.getAttribute('data-sls-hidden')).toBe('collapsed');
     expect(card.getAttribute('data-sls-kind')).toBe('notification');
-    expect(card.querySelector('.sls-gate-overlay .sls-unread-dot')).not.toBeNull();
+    expect(card.querySelector('.sls-hide-overlay .sls-unread-dot')).not.toBeNull();
     expect(card.querySelector('.sls-btn-open')?.textContent).toBe('Show');
     engine.stop();
   });
@@ -204,11 +204,11 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     mountFeedDom();
     const engine = new ContentEngine(document, { ...DEFAULT_SETTINGS, mode: 'per-post' });
     engine.reconcile();
-    expect(document.querySelectorAll('.sls-gate-overlay')).toHaveLength(2);
+    expect(document.querySelectorAll('.sls-hide-overlay')).toHaveLength(2);
 
     engine.setSettings({ ...DEFAULT_SETTINGS, mode: 'off' });
     expect(document.querySelectorAll('[data-sls-ui="true"]')).toHaveLength(0);
-    expect(document.querySelectorAll('[data-sls-gated]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-sls-hidden]')).toHaveLength(0);
     engine.stop();
   });
 
@@ -222,7 +222,7 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     });
     engine.reconcile();
 
-    const overlay = document.querySelector('#post-alice > .sls-gate-overlay') as HTMLElement;
+    const overlay = document.querySelector('#post-alice > .sls-hide-overlay') as HTMLElement;
     expect(overlay.getAttribute('dir')).toBe('rtl');
     expect(overlay.getAttribute('lang')).toBe('ar');
     expect(overlay.querySelector('.sls-btn-open')?.textContent).toBe('إظهار');
@@ -232,7 +232,7 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
       mode: 'per-post',
       language: 'de',
     });
-    const updatedOverlay = document.querySelector('#post-alice > .sls-gate-overlay') as HTMLElement;
+    const updatedOverlay = document.querySelector('#post-alice > .sls-hide-overlay') as HTMLElement;
     expect(updatedOverlay.getAttribute('dir')).toBe('ltr');
     expect(updatedOverlay.getAttribute('lang')).toBe('de');
     expect(updatedOverlay.querySelector('.sls-btn-open')?.textContent).toBe('Anzeigen');

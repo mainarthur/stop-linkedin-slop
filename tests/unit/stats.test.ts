@@ -98,9 +98,19 @@ describe('local stats and JSON backup', () => {
     expect(parsed?.stats?.hiddenPostsTotal).toBe(15);
 
     // Bare settings object without envelope is accepted
-    const bare = parseBackupJson(JSON.stringify({ mode: 'off', hideNews: false }), now);
+    const bare = parseBackupJson(
+      JSON.stringify({
+        mode: 'off',
+        hideNews: false,
+        hideNotificationsInPerPost: false,
+        hideNotificationsInFullBlock: true,
+      }),
+      now
+    );
     expect(bare?.settings.mode).toBe('off');
     expect(bare?.settings.hideNews).toBe(false);
+    expect(bare?.settings.hideNotificationsInPerPost).toBe(false);
+    expect(bare?.settings.hideNotificationsInFullBlock).toBe(true);
     expect(bare?.stats).toBeUndefined();
 
     // Invalid or unrelated payloads are rejected

@@ -24,7 +24,7 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     ];
 
     expect(chromeManifest.manifest_version).toBe(3);
-    expect(chromeManifest.version).toBe('1.2.1');
+    expect(chromeManifest.version).toBe('1.3.0');
     expect(chromeManifest.default_locale).toBe('en');
     expect(chromeManifest.name).toBe('__MSG_extName__');
     expect(chromeManifest.description).toBe('__MSG_extDescription__');
@@ -36,7 +36,7 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     expect(chromeManifest.declarative_net_request).toBeUndefined();
 
     expect(firefoxManifest.manifest_version).toBe(3);
-    expect(firefoxManifest.version).toBe('1.2.1');
+    expect(firefoxManifest.version).toBe('1.3.0');
     expect(firefoxManifest.default_locale).toBe('en');
     expect(firefoxManifest.name).toBe('__MSG_extName__');
     expect(firefoxManifest.description).toBe('__MSG_extDescription__');

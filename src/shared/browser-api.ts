@@ -18,9 +18,13 @@ interface BrowserLike {
     setBadgeTextColor?: (details: chrome.action.BadgeColorDetails) => Promise<void>;
   };
   runtime?: {
-    lastError?: { message?: string };
+    id?: string;
     onInstalled?: { addListener: (cb: () => void) => void };
     onStartup?: { addListener: (cb: () => void) => void };
+  };
+  i18n?: {
+    getUILanguage?: () => string;
+    getMessage?: (messageName: string) => string;
   };
 }
 
@@ -29,32 +33,64 @@ function getWebExtApi(): BrowserLike | null {
   return g.browser ?? g.chrome ?? null;
 }
 
+export function isExtensionRuntime(): boolean {
+  return Boolean(getWebExtApi()?.runtime?.id);
+}
+
+export function getUiLanguage(): string {
+  const extLang = getWebExtApi()?.i18n?.getUILanguage?.();
+  if (extLang) return extLang;
+  if (typeof navigator !== 'undefined' && navigator.language) {
+    return navigator.language;
+  }
+  return 'en';
+}
+
+function getRecordTimestamp(val: unknown): number {
+  if (val && typeof val === 'object' && '_updatedAt' in val) {
+    const ts = (val as { _updatedAt?: unknown })._updatedAt;
+    if (typeof ts === 'number' && Number.isFinite(ts)) {
+      return ts;
+    }
+  }
+  return 0;
+}
+
+async function readAreaKey(
+  area: { get: (key: string) => Promise<Record<string, unknown>> } | undefined,
+  key: string
+): Promise<{ found: boolean; value: unknown }> {
+  if (!area) return { found: false, value: undefined };
+  try {
+    const result = await area.get(key);
+    if (result && key in result) {
+      return { found: true, value: result[key] };
+    }
+  } catch {
+    // Ignore storage read errors in restricted or unavailable areas.
+  }
+  return { found: false, value: undefined };
+}
+
 export async function storageGet<T = unknown>(key: string): Promise<T | undefined> {
   const api = getWebExtApi();
   if (!api?.storage) return undefined;
 
-  if (api.storage.sync) {
-    try {
-      const result = await api.storage.sync.get(key);
-      if (result && key in result) {
-        return result[key] as T;
-      }
-    } catch {
-      // Fall through to local storage when sync is unavailable (e.g. unsigned temp Firefox add-on).
-    }
+  const [localRes, syncRes] = await Promise.all([
+    readAreaKey(api.storage.local, key),
+    readAreaKey(api.storage.sync, key),
+  ]);
+
+  if (localRes.found && syncRes.found) {
+    const localTs = getRecordTimestamp(localRes.value);
+    const syncTs = getRecordTimestamp(syncRes.value);
+    if (localTs > syncTs) return localRes.value as T;
+    if (syncTs > localTs) return syncRes.value as T;
+    return (localTs > 0 ? localRes.value : syncRes.value) as T;
   }
 
-  if (api.storage.local) {
-    try {
-      const result = await api.storage.local.get(key);
-      if (result && key in result) {
-        return result[key] as T;
-      }
-    } catch {
-      return undefined;
-    }
-  }
-
+  if (localRes.found) return localRes.value as T;
+  if (syncRes.found) return syncRes.value as T;
   return undefined;
 }
 
@@ -63,24 +99,25 @@ export async function storageSet(key: string, value: unknown): Promise<void> {
   if (!api?.storage) return;
 
   const payload = { [key]: value };
-  let wroteSync = false;
+  const writes: Array<Promise<void>> = [];
+
+  if (api.storage.local) {
+    writes.push(
+      api.storage.local.set(payload).catch(() => {
+        // Ignore local storage write errors in restricted contexts.
+      })
+    );
+  }
 
   if (api.storage.sync) {
-    try {
-      await api.storage.sync.set(payload);
-      wroteSync = true;
-    } catch {
-      wroteSync = false;
-    }
+    writes.push(
+      api.storage.sync.set(payload).catch(() => {
+        // Ignore sync quota/rate-limit errors; local storage preserves the full state.
+      })
+    );
   }
 
-  if (api.storage.local && !wroteSync) {
-    try {
-      await api.storage.local.set(payload);
-    } catch {
-      // Ignore storage write errors in restricted contexts.
-    }
-  }
+  await Promise.all(writes);
 }
 
 export function onStorageChanged(listener: StorageChangeListener): () => void {

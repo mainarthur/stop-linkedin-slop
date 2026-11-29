@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Stop LI Slop Popup — LinkedIn Light & Dark Design System (follows OS theme)
+   Stop LinkedIn Slop Popup — LinkedIn Light & Dark Design System (follows OS theme)
    ========================================================================== */
 
 :root {
@@ -14,6 +14,8 @@
   --accent-hover: #004182;
   --accent-text: #ffffff;
   --accent-tint: rgba(10, 102, 194, 0.1);
+  --green-tint: rgba(5, 118, 66, 0.12);
+  --neutral-tint: rgba(100, 116, 139, 0.14);
   --switch-on: #057642;
   --switch-off: rgba(0, 0, 0, 0.3);
   --knob: #ffffff;
@@ -31,6 +33,8 @@
     --accent-hover: #98cbff;
     --accent-text: #1b1f23;
     --accent-tint: rgba(112, 181, 249, 0.15);
+    --green-tint: rgba(68, 184, 125, 0.18);
+    --neutral-tint: rgba(148, 163, 184, 0.16);
     --switch-on: #44b87d;
     --switch-off: rgba(255, 255, 255, 0.32);
     --knob: #1b1f23;
@@ -95,6 +99,16 @@ body {
   white-space: nowrap;
 }
 
+.mode-pill[data-mode="per-post"] {
+  background: var(--green-tint);
+  color: var(--switch-on);
+}
+
+.mode-pill[data-mode="off"] {
+  background: var(--neutral-tint);
+  color: var(--muted);
+}
+
 .section {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -105,11 +119,24 @@ body {
   gap: 8px;
 }
 
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .section-label {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.section-count {
+  font-size: 11px;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -135,6 +162,13 @@ body {
 
 .seg-btn:hover {
   background: var(--surface-hover);
+}
+
+.seg-btn:focus-visible,
+.add-btn:focus-visible,
+.wl-chip-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .seg-btn[aria-checked="true"] {
@@ -177,7 +211,7 @@ body {
   content: "";
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 16px;
   height: 16px;
   border-radius: 999px;
@@ -192,6 +226,10 @@ body {
 
 .toggle-row input[type="checkbox"]:checked::after {
   transform: translateX(14px);
+}
+
+html[dir="rtl"] .toggle-row input[type="checkbox"]:checked::after {
+  transform: translateX(-14px);
 }
 
 .toggle-row input[type="checkbox"]:focus-visible {
@@ -255,13 +293,17 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
 }
 
 .wl-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 4px;
+  padding-block: 2px;
+  padding-inline: 9px 6px;
   border-radius: 16px;
   background: var(--accent-tint);
   border: 1px solid transparent;
@@ -275,7 +317,7 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 220px;
+  max-width: 215px;
 }
 
 .wl-chip-remove {
@@ -285,12 +327,19 @@ code {
   color: var(--muted);
   font-size: 14px;
   line-height: 1;
-  padding: 0 2px;
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   cursor: pointer;
 }
 
 .wl-chip-remove:not(:disabled):hover {
   color: var(--text);
+  background: var(--surface-hover);
 }
 
 .section.is-disabled {
@@ -315,6 +364,37 @@ code {
   color: #cc1016;
 }
 
+.section-compact {
+  padding: 8px 12px;
+}
+
+.select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.lang-select {
+  max-width: 190px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lang-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .footer-note {
   margin: 0;
   text-align: center;
@@ -325,6 +405,15 @@ code {
 @media (prefers-color-scheme: dark) {
   .error-text {
     color: #f87171;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-btn,
+  .add-btn,
+  .toggle-row input[type="checkbox"],
+  .toggle-row input[type="checkbox"]::after {
+    transition: none;
   }
 }
 
@@ -390,6 +479,21 @@ code {
 
   .toggle-row input[type="checkbox"]:checked::after {
     transform: translateX(18px);
+  }
+
+  html[dir="rtl"] .toggle-row input[type="checkbox"]:checked::after {
+    transform: translateX(-18px);
+  }
+
+  .select-row {
+    font-size: 14px;
+    min-height: 36px;
+  }
+
+  .lang-select {
+    max-width: 220px;
+    padding: 7px 10px;
+    font-size: 13px;
   }
 
   .hint-text,

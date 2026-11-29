@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Stop LI Slop",
-  "version": "1.1.2",
-  "description": "LinkedIn feed blocker and skeleton-overlay per-post gate for Chrome and Firefox. Zero network interception — keeps messaging, notifications, jobs, profiles, and direct posts working.",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "1.2.0",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "storage"
   ],
@@ -25,7 +26,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Stop LI Slop",
+    "default_title": "__MSG_extName__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

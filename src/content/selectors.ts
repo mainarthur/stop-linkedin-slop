@@ -1,4 +1,6 @@
+import { SupportedLocale } from '../shared/i18n/locales';
 import { extractSlugFromUrl } from '../shared/whitelist';
+import { getDomMatchers } from './linkedin-dom-terms';
 
 export const FEED_CONTAINER_SELECTORS = [
   '[data-testid="mainFeed"]',
@@ -56,11 +58,6 @@ export const STRUCTURAL_FEED_POST_SELECTORS = [
   'main [role="list"] > [role="listitem"]',
 ] as const;
 
-export const FEED_POST_SELECTORS = [
-  ...EXPLICIT_FEED_POST_SELECTORS,
-  ...STRUCTURAL_FEED_POST_SELECTORS,
-] as const;
-
 export const NOTIFICATION_CARD_SELECTORS = [
   'article.nt-card',
   'div.nt-card',
@@ -70,6 +67,18 @@ export const NOTIFICATION_CARD_SELECTORS = [
   'main [role="list"] > [role="listitem"]',
   '[data-testid*="notification"] [role="listitem"]',
 ] as const;
+
+export const SHARE_BOX_SELECTORS = [
+  '.share-box-feed-entry__closed-share-box',
+  '[data-view-name*="share-box"]',
+  '[data-testid*="share-box"]',
+  '.share-box-feed-entry__top-bar',
+].join(', ');
+
+export const FEED_CONTAINER_SELECTOR_STR = FEED_CONTAINER_SELECTORS.join(', ');
+const EXPLICIT_FEED_POST_SELECTOR_STR = EXPLICIT_FEED_POST_SELECTORS.join(', ');
+const STRUCTURAL_FEED_POST_SELECTOR_STR = STRUCTURAL_FEED_POST_SELECTORS.join(', ');
+const NOTIFICATION_CARD_SELECTOR_STR = NOTIFICATION_CARD_SELECTORS.join(', ');
 
 const EXCLUDED_POST_ANCESTORS = [
   '.share-box-feed-entry__closed-share-box',
@@ -90,14 +99,6 @@ const SHARE_BOX_DESCENDANT_SELECTORS = [
   '.share-box-feed-entry__closed-share-box',
   '[data-view-name*="share-box"]',
   '[data-testid*="share-box"]',
-].join(', ');
-
-const SOCIAL_ACTION_SELECTOR = [
-  'button[aria-label*="Like" i]',
-  'button[aria-label*="Reaction" i]',
-  'button[aria-label*="Comment" i]',
-  'button[aria-label*="Repost" i]',
-  'button[aria-label*="Send" i]',
 ].join(', ');
 
 const ACTOR_CONTAINER_SELECTORS = [
@@ -149,31 +150,44 @@ function cleanText(text: string | null | undefined): string | null {
   return normalized || null;
 }
 
-function cleanAuthorDisplayName(text: string | null | undefined): string | null {
+function cleanAuthorDisplayName(
+  text: string | null | undefined,
+  locale: SupportedLocale = 'en'
+): string | null {
   const normalized = cleanText(text);
   if (!normalized) return null;
   const stripped = normalized
-    .replace(/\s*[•·]\s*(1st|2nd|3rd\+?|\d+(?:st|nd|rd|th)|following).*$/i, '')
+    .replace(getDomMatchers(locale).connectionSuffixRe, '')
     .trim();
   return stripped || normalized;
 }
 
-function hasShareBoxComposer(el: HTMLElement): boolean {
+function hasShareBoxComposer(
+  el: HTMLElement,
+  checkButtonText: boolean,
+  locale: SupportedLocale
+): boolean {
   if (el.matches(SHARE_BOX_DESCENDANT_SELECTORS) || el.querySelector(SHARE_BOX_DESCENDANT_SELECTORS)) {
     return true;
   }
+  if (!checkButtonText) return false;
+  const startPostRe = getDomMatchers(locale).startPostRe;
   const buttons = el.querySelectorAll<HTMLButtonElement>('button');
   for (const btn of buttons) {
-    if (/^start a post$/i.test(btn.textContent?.trim() || '')) {
+    if (startPostRe.test(btn.textContent?.trim() || '')) {
       return true;
     }
   }
   return false;
 }
 
-function isLikelyFeedPost(el: HTMLElement, isExplicit: boolean): boolean {
+function isLikelyFeedPost(
+  el: HTMLElement,
+  isExplicit: boolean,
+  locale: SupportedLocale
+): boolean {
   if (el.closest(EXCLUDED_POST_ANCESTORS)) return false;
-  if (hasShareBoxComposer(el)) return false;
+  if (hasShareBoxComposer(el, !isExplicit, locale)) return false;
 
   const text = el.textContent?.trim() || '';
   if (!text && !el.querySelector('img, video, iframe')) {
@@ -182,10 +196,11 @@ function isLikelyFeedPost(el: HTMLElement, isExplicit: boolean): boolean {
 
   if (isExplicit) return true;
 
-  if (el.querySelector(EXPLICIT_FEED_POST_SELECTORS.join(', '))) {
-    return true;
+  // Let explicit post elements own the gate & URN key instead of their outer structural wrapper.
+  if (el.querySelector(EXPLICIT_FEED_POST_SELECTOR_STR)) {
+    return false;
   }
-  if (el.querySelector(SOCIAL_ACTION_SELECTOR)) {
+  if (el.querySelector(getDomMatchers(locale).socialActionSelector)) {
     return true;
   }
   const hasActorLink = Boolean(
@@ -202,16 +217,20 @@ function isLikelyFeedPost(el: HTMLElement, isExplicit: boolean): boolean {
  * is never collapsed as if it were a single post.
  */
 function removeMultiPostWrappers(candidates: HTMLElement[]): HTMLElement[] {
-  return candidates.filter((el) => {
-    let nestedCount = 0;
-    for (const other of candidates) {
-      if (other !== el && el.contains(other)) {
-        nestedCount += 1;
-        if (nestedCount >= 2) return false;
+  const candidateSet = new Set<HTMLElement>(candidates);
+  const descendantCounts = new Map<HTMLElement, number>();
+
+  for (const el of candidates) {
+    let parent = el.parentElement;
+    while (parent) {
+      if (candidateSet.has(parent)) {
+        descendantCounts.set(parent, (descendantCounts.get(parent) ?? 0) + 1);
       }
+      parent = parent.parentElement;
     }
-    return true;
-  });
+  }
+
+  return candidates.filter((el) => (descendantCounts.get(el) ?? 0) < 2);
 }
 
 /**
@@ -232,26 +251,29 @@ function filterOutNested(candidates: HTMLElement[]): HTMLElement[] {
   });
 }
 
-export function findFeedPosts(root: ParentNode): HTMLElement[] {
+export function findFeedPosts(
+  root: ParentNode,
+  locale: SupportedLocale = 'en'
+): HTMLElement[] {
   const seen = new Set<HTMLElement>();
   const matched: HTMLElement[] = [];
 
-  for (const el of root.querySelectorAll<HTMLElement>(EXPLICIT_FEED_POST_SELECTORS.join(', '))) {
-    if (!seen.has(el) && isLikelyFeedPost(el, true)) {
+  for (const el of root.querySelectorAll<HTMLElement>(EXPLICIT_FEED_POST_SELECTOR_STR)) {
+    if (!seen.has(el) && isLikelyFeedPost(el, true, locale)) {
       seen.add(el);
       matched.push(el);
     }
   }
 
-  for (const el of root.querySelectorAll<HTMLElement>(STRUCTURAL_FEED_POST_SELECTORS.join(', '))) {
-    if (!seen.has(el) && isLikelyFeedPost(el, false)) {
+  for (const el of root.querySelectorAll<HTMLElement>(STRUCTURAL_FEED_POST_SELECTOR_STR)) {
+    if (!seen.has(el) && isLikelyFeedPost(el, false, locale)) {
       seen.add(el);
       matched.push(el);
     }
   }
 
   if (matched.length === 0) {
-    const containers = root.querySelectorAll<HTMLElement>(FEED_CONTAINER_SELECTORS.join(', '));
+    const containers = root.querySelectorAll<HTMLElement>(FEED_CONTAINER_SELECTOR_STR);
     for (const container of containers) {
       const childHost =
         container.querySelector<HTMLElement>('.scaffold-finite-scroll__content') ?? container;
@@ -260,7 +282,7 @@ export function findFeedPosts(root: ParentNode): HTMLElement[] {
           child instanceof HTMLElement &&
           (child.tagName === 'DIV' || child.tagName === 'ARTICLE') &&
           !seen.has(child) &&
-          isLikelyFeedPost(child, false)
+          isLikelyFeedPost(child, false, locale)
         ) {
           seen.add(child);
           matched.push(child);
@@ -274,7 +296,7 @@ export function findFeedPosts(root: ParentNode): HTMLElement[] {
 
 export function findNotificationCards(root: ParentNode): HTMLElement[] {
   const raw = Array.from(
-    root.querySelectorAll<HTMLElement>(NOTIFICATION_CARD_SELECTORS.join(', '))
+    root.querySelectorAll<HTMLElement>(NOTIFICATION_CARD_SELECTOR_STR)
   ).filter((el) => {
     if (el.closest('header, nav, aside, [role="menu"], [role="dialog"], [data-sls-ui="true"]')) {
       return false;
@@ -293,17 +315,30 @@ export interface PostMeta {
   isRepost: boolean;
 }
 
-export function extractPostMeta(card: HTMLElement): PostMeta {
+function findDescendantUrn(card: HTMLElement): string | null {
+  const urnEl = card.querySelector<HTMLElement>(
+    '[data-urn^="urn:li:"]:not([data-sls-ui="true"] *), [data-id^="urn:li:"]:not([data-sls-ui="true"] *)'
+  );
+  if (!urnEl || urnEl.closest('[data-sls-ui="true"]')) return null;
+  return urnEl.getAttribute('data-urn') || urnEl.getAttribute('data-id');
+}
+
+export function extractPostMeta(
+  card: HTMLElement,
+  locale: SupportedLocale = 'en'
+): PostMeta {
+  const matchers = getDomMatchers(locale);
   const key =
     card.getAttribute('data-urn') ||
     card.getAttribute('data-id') ||
     card.getAttribute('componentkey') ||
+    findDescendantUrn(card) ||
     ensureElementKey(card, 'post');
 
   let authorName: string | null = null;
   for (const sel of ACTOR_NAME_SELECTORS) {
     const el = card.querySelector<HTMLElement>(sel);
-    const text = cleanAuthorDisplayName(el?.textContent);
+    const text = cleanAuthorDisplayName(el?.textContent, locale);
     if (text) {
       authorName = text;
       break;
@@ -324,7 +359,7 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
         authorSlug = slug;
       }
       if (!authorName) {
-        authorName = cleanAuthorDisplayName(link.textContent);
+        authorName = cleanAuthorDisplayName(link.textContent, locale);
       }
       if (authorSlug && authorName) break;
     }
@@ -343,7 +378,7 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
         authorSlug = slug;
       }
       if (!authorName) {
-        authorName = cleanAuthorDisplayName(link.textContent);
+        authorName = cleanAuthorDisplayName(link.textContent, locale);
       }
       if (authorSlug && authorName) break;
     }
@@ -354,8 +389,7 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
       );
       const altName = cleanText(avatarImg?.getAttribute('alt'));
       if (altName) {
-        authorName =
-          altName.replace(/\b(view profile|profile photo|photo|logo)\b/gi, '').trim() || null;
+        authorName = altName.replace(matchers.altNoiseRe, '').trim() || null;
       }
     }
   }
@@ -365,7 +399,7 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
   const metaNodes = Array.from(card.querySelectorAll<HTMLElement>(PROMOTED_META_SELECTORS));
   for (const node of metaNodes) {
     if (node.closest(POST_BODY_SELECTORS)) continue;
-    if (/\bpromoted\b/i.test(node.textContent || '')) {
+    if (matchers.promotedContainsRe.test(node.textContent || '')) {
       isPromoted = true;
       break;
     }
@@ -373,12 +407,18 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
 
   if (!isPromoted) {
     const leafCandidates = card.querySelectorAll<HTMLElement>('span, p, div');
-    for (const node of leafCandidates) {
+    const maxInspect = Math.min(leafCandidates.length, 40);
+    for (let i = 0; i < maxInspect; i += 1) {
+      const node = leafCandidates[i];
       if (node.children.length > 0) continue;
       if (node.closest(POST_BODY_SELECTORS)) continue;
       if (node.closest('[data-sls-ui="true"]')) continue;
       const text = node.textContent?.trim() || '';
-      if (text.length <= 24 && /^promoted$/i.test(text)) {
+      if (text.length <= 24 && matchers.promotedExactRe.test(text)) {
+        const parentEl = node.parentElement;
+        const parentText = parentEl?.textContent?.trim() || '';
+        if (parentText.length > 60) continue;
+        if (parentEl?.tagName === 'P' && parentText !== text) continue;
         isPromoted = true;
         break;
       }
@@ -388,7 +428,7 @@ export function extractPostMeta(card: HTMLElement): PostMeta {
   const headerText =
     card.querySelector('.update-components-header__text-view, .feed-shared-header')
       ?.textContent || '';
-  const isRepost = /\breposted\b/i.test(headerText);
+  const isRepost = matchers.repostedRe.test(headerText);
 
   return {
     key,
@@ -406,12 +446,29 @@ export interface NotificationMeta {
   isUnread: boolean;
 }
 
-export function extractNotificationMeta(card: HTMLElement): NotificationMeta {
+const GENERIC_PROFILE_PATH_RE = /^\/(?:mwlite\/)?(in|company|school)\/[^/?#]+\/?$/i;
+
+function isGenericProfileHref(href: string | null | undefined): boolean {
+  if (!href) return false;
+  try {
+    const url = new URL(href, 'https://www.linkedin.com');
+    return GENERIC_PROFILE_PATH_RE.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function extractNotificationMeta(
+  card: HTMLElement,
+  locale: SupportedLocale = 'en'
+): NotificationMeta {
   const linkHref = card.querySelector<HTMLAnchorElement>('a[href]')?.getAttribute('href');
+  const usableLinkHref = linkHref && !isGenericProfileHref(linkHref) ? linkHref : null;
   const key =
     card.getAttribute('data-id') ||
     card.getAttribute('data-urn') ||
-    linkHref ||
+    findDescendantUrn(card) ||
+    usableLinkHref ||
     ensureElementKey(card, 'notif');
 
   let actorName: string | null = null;
@@ -422,7 +479,7 @@ export function extractNotificationMeta(card: HTMLElement): NotificationMeta {
   if (!actorName) {
     const imgAlt = cleanText(card.querySelector<HTMLImageElement>('img[alt]')?.getAttribute('alt'));
     if (imgAlt) {
-      actorName = imgAlt.replace(/\b(view profile|profile photo|photo)\b/gi, '').trim() || null;
+      actorName = imgAlt.replace(getDomMatchers(locale).altNoiseRe, '').trim() || null;
     }
   }
 

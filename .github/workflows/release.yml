@@ -114,9 +114,9 @@ jobs:
           SIGNED: ${{ steps.sign.outputs.signed }}
         run: |
           {
-            echo "## Stop LI Slop ${TAG}"
+            echo "## Stop LinkedIn Slop ${TAG}"
             echo ""
-            echo "Pure-CSS cross-browser MV3 extension for Chrome and Firefox."
+            echo "Cross-browser MV3 LinkedIn feed blocker and skeleton-overlay per-post gate for Chrome and Firefox (zero network interception)."
             echo ""
             echo "### Release Artifacts"
             echo "- \`stop-li-slop-v${VERSION}-chrome.zip\` — Chrome / Chromium MV3 bundle"
@@ -157,6 +157,6 @@ jobs:
           else
             gh release create "$TAG" dist/release/* \
               --target "$GITHUB_SHA" \
-              --title "Stop LI Slop $TAG" \
+              --title "Stop LinkedIn Slop $TAG" \
               --notes-file dist/RELEASE_NOTES.md
           fi

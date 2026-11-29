@@ -25,56 +25,71 @@ function pngChunk(type, data) {
 
 function renderIconPixels(size) {
   const rgba = Buffer.alloc(size * size * 4);
-  const center = (size - 1) / 2;
+  const half = size / 2;
   const radius = size * 0.44;
   const cornerRadius = size * 0.22;
+  const borderThickness = Math.max(1, size * 0.04);
+  const ringOuter = radius * 0.72;
+  const ringInner = radius * 0.46;
+  const slashHalfWidth = size * 0.085;
+  const samples = 4;
+  const invSamples2 = 1 / (samples * samples);
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4;
-      // Rounded square mask
-      const dx = Math.max(0, Math.abs(x - center) - (center - cornerRadius));
-      const dy = Math.max(0, Math.abs(y - center) - (center - cornerRadius));
-      const cornerDist = Math.hypot(dx, dy);
+      let rAcc = 0;
+      let gAcc = 0;
+      let bAcc = 0;
+      let aAcc = 0;
 
-      if (cornerDist > cornerRadius + 0.6) {
-        rgba[idx + 3] = 0;
-        continue;
+      for (let sy = 0; sy < samples; sy++) {
+        for (let sx = 0; sx < samples; sx++) {
+          const px = x + (sx + 0.5) / samples;
+          const py = y + (sy + 0.5) / samples;
+
+          const dx = Math.max(0, Math.abs(px - half) - (half - cornerRadius));
+          const dy = Math.max(0, Math.abs(py - half) - (half - cornerRadius));
+          const cornerDist = Math.hypot(dx, dy);
+          if (cornerDist > cornerRadius) continue;
+
+          // Deep slate (#0f172a) with subtle top-left LinkedIn blue radial glow (#0a66c2)
+          const glowDist = Math.hypot(px - size * 0.22, py - size * 0.22) / (size * 0.9);
+          const glow = Math.max(0, 1 - glowDist) * 0.35;
+          let r = 15 + (10 - 15) * glow;
+          let g = 23 + (102 - 23) * glow;
+          let b = 42 + (194 - 42) * glow;
+
+          if (cornerDist > cornerRadius - borderThickness) {
+            r = 30;
+            g = 58;
+            b = 138;
+          }
+
+          const dist = Math.hypot(px - half, py - half);
+          const onRing = dist <= ringOuter && dist >= ringInner;
+          const diagDist = Math.abs((px - half) - (py - half)) / Math.SQRT2;
+          const onSlash = dist <= ringOuter * 0.96 && diagDist <= slashHalfWidth;
+
+          if (onRing || onSlash) {
+            r = 56;
+            g = 189;
+            b = 248;
+          }
+
+          rAcc += r;
+          gAcc += g;
+          bAcc += b;
+          aAcc += 1;
+        }
       }
 
-      // Background: deep slate (#0f172a) with subtle top-left LinkedIn blue accent (#0a66c2)
-      let r = 15;
-      let g = 23;
-      let b = 42;
-      let a = 255;
-
-      // Shield/ring emblem
-      const dist = Math.hypot(x - center, y - center);
-      const ringOuter = radius * 0.72;
-      const ringInner = radius * 0.46;
-      const onRing = dist <= ringOuter && dist >= ringInner;
-
-      // Diagonal slash (top-left to bottom-right)
-      const diagDist = Math.abs((x - center) - (y - center)) / Math.SQRT2;
-      const onSlash = dist <= ringOuter * 0.96 && diagDist <= size * 0.085;
-
-      if (onRing || onSlash) {
-        r = 56;
-        g = 189;
-        b = 248; // clean sky accent (#38bdf8)
+      if (aAcc > 0) {
+        rgba[idx] = Math.round(rAcc / aAcc);
+        rgba[idx + 1] = Math.round(gAcc / aAcc);
+        rgba[idx + 2] = Math.round(bAcc / aAcc);
+        rgba[idx + 3] = Math.round(aAcc * invSamples2 * 255);
       }
-
-      // Outer border accent
-      if (cornerDist > cornerRadius - 0.8 && cornerDist <= cornerRadius + 0.6) {
-        r = 30;
-        g = 58;
-        b = 138;
-      }
-
-      rgba[idx] = r;
-      rgba[idx + 1] = g;
-      rgba[idx + 2] = b;
-      rgba[idx + 3] = a;
     }
   }
   return rgba;

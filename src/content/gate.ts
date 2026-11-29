@@ -1,3 +1,9 @@
+import { getContentMessages } from '../shared/i18n/content-messages';
+import {
+  SupportedLocale,
+  formatMessage,
+  getLocaleDir,
+} from '../shared/i18n/locales';
 import { ExtensionSettings } from '../shared/settings';
 import {
   WhitelistEntry,
@@ -5,6 +11,7 @@ import {
   matchesWhitelist,
 } from '../shared/whitelist';
 import {
+  PostMeta,
   extractNotificationMeta,
   extractPostMeta,
   findNotificationCards,
@@ -13,10 +20,11 @@ import {
 
 interface GateBarRenderInput {
   card: HTMLElement;
-  key: string;
   kind: 'post' | 'notification';
   state: 'collapsed' | 'open';
+  uiLocale: SupportedLocale;
   displayLabel: string;
+  hideIdentity: boolean;
   isPromoted: boolean;
   isRepost: boolean;
   isUnread: boolean;
@@ -31,163 +39,246 @@ interface GateBarHandlers {
   onToggleWhitelist: () => void;
 }
 
+type RunGuarded = (fn: () => void) => void;
+
+const IDENTITY_RUN_GUARDED: RunGuarded = (fn) => fn();
+
+function setAttrIfChanged(el: Element, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value);
+  }
+}
+
+function getNativeChildCount(card: HTMLElement): number {
+  let count = 0;
+  for (const child of card.children) {
+    if (child.getAttribute('data-sls-ui') !== 'true') {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export class GateController {
   private readonly manuallyOpened = new Set<string>();
   private readonly manuallyHidden = new Set<string>();
   private readonly barHandlers = new WeakMap<HTMLElement, GateBarHandlers>();
+  private readonly postMetaCache = new WeakMap<
+    HTMLElement,
+    { meta: PostMeta; nativeChildCount: number; domLocale: SupportedLocale }
+  >();
 
   public resetSessionOverrides(): void {
     this.manuallyOpened.clear();
     this.manuallyHidden.clear();
   }
 
+  private getPostMeta(card: HTMLElement, domLocale: SupportedLocale): PostMeta {
+    const nativeChildCount = getNativeChildCount(card);
+    const cached = this.postMetaCache.get(card);
+    if (
+      cached &&
+      cached.domLocale === domLocale &&
+      cached.nativeChildCount === nativeChildCount &&
+      (cached.meta.authorName || cached.meta.authorSlug)
+    ) {
+      return cached.meta;
+    }
+    const meta = extractPostMeta(card, domLocale);
+    this.postMetaCache.set(card, { meta, nativeChildCount, domLocale });
+    return meta;
+  }
+
   public applyFeedGates(
     root: ParentNode,
     settings: ExtensionSettings,
-    onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void
+    onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
+    runGuarded: RunGuarded = IDENTITY_RUN_GUARDED,
+    uiLocale: SupportedLocale = 'en',
+    domLocale: SupportedLocale = uiLocale
   ): void {
-    const posts = findFeedPosts(root);
-
+    const posts = findFeedPosts(root, domLocale);
     for (const card of posts) {
-      const meta = extractPostMeta(card);
-      const matched = matchesWhitelist(
-        {
-          name: meta.authorName,
-          slug: meta.authorSlug,
-          isPromoted: meta.isPromoted,
-        },
-        settings.whitelist
-      );
-
-      let state: 'collapsed' | 'open';
-      if (this.manuallyHidden.has(meta.key)) {
-        state = 'collapsed';
-      } else if (this.manuallyOpened.has(meta.key) || matched) {
-        state = 'open';
-      } else {
-        state = 'collapsed';
-      }
-
-      const displayLabel =
-        state === 'collapsed' && settings.hideAuthorNames
-          ? 'Hidden post'
-          : meta.authorName || 'LinkedIn post';
-
-      const whitelistEntry =
-        matched ?? createEntryFromAuthor(meta.authorName, meta.authorSlug);
-
-      this.renderGateBar({
-        card,
-        key: meta.key,
-        kind: 'post',
-        state,
-        displayLabel,
-        isPromoted: meta.isPromoted,
-        isRepost: meta.isRepost,
-        isUnread: false,
-        isWhitelisted: Boolean(matched),
-        whitelistEntry,
-        onToggleOpen: () => {
-          if (state === 'collapsed') {
-            this.manuallyHidden.delete(meta.key);
-            this.manuallyOpened.add(meta.key);
-          } else {
-            this.manuallyOpened.delete(meta.key);
-            this.manuallyHidden.add(meta.key);
-          }
-          this.applyFeedGates(root, settings, onToggleWhitelist);
-        },
-        onToggleWhitelist: () => {
-          if (!whitelistEntry) return;
-          if (matched) {
-            onToggleWhitelist(matched, false);
-          } else {
-            this.manuallyHidden.delete(meta.key);
-            onToggleWhitelist(whitelistEntry, true);
-          }
-        },
-      });
+      this.renderFeedCard(card, settings, onToggleWhitelist, runGuarded, uiLocale, domLocale);
     }
+  }
+
+  private renderFeedCard(
+    card: HTMLElement,
+    settings: ExtensionSettings,
+    onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
+    runGuarded: RunGuarded,
+    uiLocale: SupportedLocale,
+    domLocale: SupportedLocale
+  ): void {
+    const msg = getContentMessages(uiLocale);
+    const meta = this.getPostMeta(card, domLocale);
+    const matched = matchesWhitelist(
+      {
+        name: meta.authorName,
+        slug: meta.authorSlug,
+        isPromoted: meta.isPromoted,
+      },
+      settings.whitelist
+    );
+
+    let state: 'collapsed' | 'open';
+    if (this.manuallyHidden.has(meta.key)) {
+      state = 'collapsed';
+    } else if (this.manuallyOpened.has(meta.key) || matched) {
+      state = 'open';
+    } else {
+      state = 'collapsed';
+    }
+
+    const hideIdentity = state === 'collapsed' && settings.hideAuthorNames;
+    const displayLabel = hideIdentity ? msg.hiddenPost : meta.authorName || msg.linkedinPost;
+    const whitelistEntry = hideIdentity
+      ? null
+      : matched ?? createEntryFromAuthor(meta.authorName, meta.authorSlug);
+
+    this.renderGateBar({
+      card,
+      kind: 'post',
+      state,
+      uiLocale,
+      displayLabel,
+      hideIdentity,
+      isPromoted: meta.isPromoted,
+      isRepost: meta.isRepost,
+      isUnread: false,
+      isWhitelisted: Boolean(matched),
+      whitelistEntry,
+      onToggleOpen: () => {
+        if (state === 'collapsed') {
+          this.manuallyHidden.delete(meta.key);
+          this.manuallyOpened.add(meta.key);
+        } else {
+          this.manuallyOpened.delete(meta.key);
+          this.manuallyHidden.add(meta.key);
+        }
+        runGuarded(() => {
+          this.renderFeedCard(card, settings, onToggleWhitelist, runGuarded, uiLocale, domLocale);
+        });
+      },
+      onToggleWhitelist: () => {
+        if (!whitelistEntry) return;
+        if (matched) {
+          onToggleWhitelist(matched, false);
+        } else {
+          this.manuallyHidden.delete(meta.key);
+          onToggleWhitelist(whitelistEntry, true);
+        }
+      },
+    });
   }
 
   public applyNotificationGates(
     root: ParentNode,
     settings: ExtensionSettings,
-    onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void
+    onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
+    runGuarded: RunGuarded = IDENTITY_RUN_GUARDED,
+    uiLocale: SupportedLocale = 'en',
+    domLocale: SupportedLocale = uiLocale
   ): void {
     const cards = findNotificationCards(root);
-    const allowWhitelistAutoOpen = settings.mode === 'per-post';
-
     for (const card of cards) {
-      const meta = extractNotificationMeta(card);
-      const matched = allowWhitelistAutoOpen
-        ? matchesWhitelist(
-            {
-              name: meta.actorName,
-              slug: meta.actorSlug,
-              isPromoted: false,
-            },
-            settings.whitelist
-          )
-        : null;
-
-      let state: 'collapsed' | 'open';
-      if (this.manuallyHidden.has(meta.key)) {
-        state = 'collapsed';
-      } else if (this.manuallyOpened.has(meta.key) || matched) {
-        state = 'open';
-      } else {
-        state = 'collapsed';
-      }
-
-      const displayLabel =
-        state === 'collapsed' && settings.hideAuthorNames
-          ? 'Hidden notification'
-          : meta.actorName || 'Notification';
-
-      const whitelistEntry =
-        allowWhitelistAutoOpen
-          ? matched ?? createEntryFromAuthor(meta.actorName, meta.actorSlug)
-          : null;
-
-      this.renderGateBar({
+      this.renderNotificationCard(
         card,
-        key: meta.key,
-        kind: 'notification',
-        state,
-        displayLabel,
-        isPromoted: false,
-        isRepost: false,
-        isUnread: meta.isUnread,
-        isWhitelisted: Boolean(matched),
-        whitelistEntry,
-        onToggleOpen: () => {
-          if (state === 'collapsed') {
-            this.manuallyHidden.delete(meta.key);
-            this.manuallyOpened.add(meta.key);
-          } else {
-            this.manuallyOpened.delete(meta.key);
-            this.manuallyHidden.add(meta.key);
-          }
-          this.applyNotificationGates(root, settings, onToggleWhitelist);
-        },
-        onToggleWhitelist: () => {
-          if (!whitelistEntry) return;
-          if (matched) {
-            onToggleWhitelist(matched, false);
-          } else {
-            this.manuallyHidden.delete(meta.key);
-            onToggleWhitelist(whitelistEntry, true);
-          }
-        },
-      });
+        settings,
+        onToggleWhitelist,
+        runGuarded,
+        uiLocale,
+        domLocale
+      );
     }
   }
 
+  private renderNotificationCard(
+    card: HTMLElement,
+    settings: ExtensionSettings,
+    onToggleWhitelist: (entry: WhitelistEntry, add: boolean) => void,
+    runGuarded: RunGuarded,
+    uiLocale: SupportedLocale,
+    domLocale: SupportedLocale
+  ): void {
+    const msg = getContentMessages(uiLocale);
+    const allowWhitelistAutoOpen = settings.mode === 'per-post';
+    const meta = extractNotificationMeta(card, domLocale);
+    const matched = allowWhitelistAutoOpen
+      ? matchesWhitelist(
+          {
+            name: meta.actorName,
+            slug: meta.actorSlug,
+            isPromoted: false,
+          },
+          settings.whitelist
+        )
+      : null;
+
+    let state: 'collapsed' | 'open';
+    if (this.manuallyHidden.has(meta.key)) {
+      state = 'collapsed';
+    } else if (this.manuallyOpened.has(meta.key) || matched) {
+      state = 'open';
+    } else {
+      state = 'collapsed';
+    }
+
+    const hideIdentity = state === 'collapsed' && settings.hideAuthorNames;
+    const displayLabel = hideIdentity
+      ? msg.hiddenNotification
+      : meta.actorName || msg.notificationFallback;
+    const whitelistEntry =
+      allowWhitelistAutoOpen && !hideIdentity
+        ? matched ?? createEntryFromAuthor(meta.actorName, meta.actorSlug)
+        : null;
+
+    this.renderGateBar({
+      card,
+      kind: 'notification',
+      state,
+      uiLocale,
+      displayLabel,
+      hideIdentity,
+      isPromoted: false,
+      isRepost: false,
+      isUnread: meta.isUnread,
+      isWhitelisted: Boolean(matched),
+      whitelistEntry,
+      onToggleOpen: () => {
+        if (state === 'collapsed') {
+          this.manuallyHidden.delete(meta.key);
+          this.manuallyOpened.add(meta.key);
+        } else {
+          this.manuallyOpened.delete(meta.key);
+          this.manuallyHidden.add(meta.key);
+        }
+        runGuarded(() => {
+          this.renderNotificationCard(
+            card,
+            settings,
+            onToggleWhitelist,
+            runGuarded,
+            uiLocale,
+            domLocale
+          );
+        });
+      },
+      onToggleWhitelist: () => {
+        if (!whitelistEntry) return;
+        if (matched) {
+          onToggleWhitelist(matched, false);
+        } else {
+          this.manuallyHidden.delete(meta.key);
+          onToggleWhitelist(whitelistEntry, true);
+        }
+      },
+    });
+  }
+
   public clearAllGates(root: ParentNode): void {
-    const shells = root.querySelectorAll<HTMLElement>(
-      '.sls-gate-shell[data-sls-ui="true"], .sls-gate-bar[data-sls-ui="true"], .sls-gate-overlay[data-sls-ui="true"]'
-    );
+    const shells = root.querySelectorAll<HTMLElement>('.sls-gate-shell[data-sls-ui="true"]');
     shells.forEach((shell) => shell.remove());
     const gated = root.querySelectorAll<HTMLElement>('[data-sls-gated]');
     gated.forEach((el) => {
@@ -204,13 +295,16 @@ export class GateController {
     const {
       kind,
       state,
+      uiLocale,
       displayLabel,
+      hideIdentity,
       isPromoted,
       isRepost,
       isUnread,
       isWhitelisted,
       whitelistEntry,
     } = input;
+    const msg = getContentMessages(uiLocale);
 
     const metaWrap = doc.createElement('div');
     metaWrap.className = 'sls-gate-meta';
@@ -218,7 +312,7 @@ export class GateController {
     if (isUnread && state === 'collapsed') {
       const dot = doc.createElement('span');
       dot.className = 'sls-unread-dot';
-      dot.setAttribute('aria-label', 'Unread notification');
+      dot.setAttribute('aria-label', msg.unreadNotificationAria);
       metaWrap.appendChild(dot);
     }
 
@@ -230,19 +324,12 @@ export class GateController {
     if (isPromoted) {
       const badge = doc.createElement('span');
       badge.className = 'sls-badge sls-badge-promoted';
-      badge.textContent = 'Promoted';
+      badge.textContent = msg.badgePromoted;
       metaWrap.appendChild(badge);
     } else if (isRepost && state === 'collapsed') {
       const badge = doc.createElement('span');
       badge.className = 'sls-badge';
-      badge.textContent = 'Repost';
-      metaWrap.appendChild(badge);
-    }
-
-    if (isWhitelisted) {
-      const badge = doc.createElement('span');
-      badge.className = 'sls-badge sls-badge-whitelisted';
-      badge.textContent = 'Whitelisted';
+      badge.textContent = msg.badgeRepost;
       metaWrap.appendChild(badge);
     }
 
@@ -254,7 +341,23 @@ export class GateController {
     toggleBtn.className =
       state === 'collapsed' ? 'sls-btn sls-btn-open' : 'sls-btn sls-btn-hide';
     toggleBtn.setAttribute('aria-expanded', state === 'open' ? 'true' : 'false');
-    toggleBtn.textContent = state === 'collapsed' ? 'Show' : 'Hide';
+    if (state === 'collapsed') {
+      const aria =
+        kind === 'notification'
+          ? hideIdentity
+            ? msg.ariaShowHiddenNotif
+            : formatMessage(msg.ariaShowNotifFrom, { author: displayLabel })
+          : hideIdentity
+            ? msg.ariaShowHiddenPost
+            : formatMessage(msg.ariaShowPostFrom, { author: displayLabel });
+      toggleBtn.setAttribute('aria-label', aria);
+    } else {
+      toggleBtn.setAttribute(
+        'aria-label',
+        kind === 'notification' ? msg.ariaHideNotif : msg.ariaHidePost
+      );
+    }
+    toggleBtn.textContent = state === 'collapsed' ? msg.btnShow : msg.btnHide;
     toggleBtn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -269,7 +372,14 @@ export class GateController {
         ? 'sls-btn sls-btn-whitelist is-active'
         : 'sls-btn sls-btn-whitelist';
       wlBtn.setAttribute('aria-pressed', isWhitelisted ? 'true' : 'false');
-      wlBtn.textContent = isWhitelisted ? '✓ Whitelisted' : '+ Whitelist';
+      wlBtn.title = isWhitelisted ? msg.whitelistRemoveTitle : msg.whitelistAddTitle;
+      wlBtn.setAttribute(
+        'aria-label',
+        formatMessage(isWhitelisted ? msg.ariaWhitelistRemove : msg.ariaWhitelistAdd, {
+          author: displayLabel,
+        })
+      );
+      wlBtn.textContent = isWhitelisted ? msg.btnWhitelisted : msg.btnWhitelistAdd;
       wlBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -284,10 +394,6 @@ export class GateController {
     } else {
       appendWhitelistButton();
       actionsWrap.appendChild(toggleBtn);
-    }
-
-    if (kind === 'notification' && state === 'collapsed') {
-      actionsWrap.dataset.slsKind = 'notification';
     }
 
     return { metaWrap, actionsWrap };
@@ -350,7 +456,9 @@ export class GateController {
       card,
       kind,
       state,
+      uiLocale,
       displayLabel,
+      hideIdentity,
       isPromoted,
       isRepost,
       isUnread,
@@ -360,17 +468,12 @@ export class GateController {
       onToggleWhitelist,
     } = input;
 
-    card.setAttribute('data-sls-gated', state);
-    card.setAttribute('data-sls-kind', kind);
-
     const doc = card.ownerDocument;
     let shell = Array.from(card.children).find(
       (child): child is HTMLElement =>
         child instanceof HTMLElement &&
         child.getAttribute('data-sls-ui') === 'true' &&
-        (child.classList.contains('sls-gate-shell') ||
-          child.classList.contains('sls-gate-bar') ||
-          child.classList.contains('sls-gate-overlay'))
+        child.classList.contains('sls-gate-shell')
     );
 
     if (!shell) {
@@ -379,12 +482,22 @@ export class GateController {
       card.prepend(shell);
     }
 
-    shell.className =
-      state === 'collapsed' ? 'sls-gate-shell sls-gate-overlay' : 'sls-gate-shell sls-gate-bar';
-
     this.barHandlers.set(shell, { onToggleOpen, onToggleWhitelist });
 
-    const sig = `${kind}|${state}|${displayLabel}|${isPromoted}|${isRepost}|${isUnread}|${isWhitelisted}|${whitelistEntry?.id ?? ''}`;
+    setAttrIfChanged(card, 'data-sls-gated', state);
+    setAttrIfChanged(card, 'data-sls-kind', kind);
+
+    const expectedClass =
+      state === 'collapsed' ? 'sls-gate-shell sls-gate-overlay' : 'sls-gate-shell sls-gate-bar';
+    if (shell.className !== expectedClass) {
+      shell.className = expectedClass;
+    }
+
+    const dir = getLocaleDir(uiLocale);
+    setAttrIfChanged(shell, 'dir', dir);
+    setAttrIfChanged(shell, 'lang', uiLocale);
+
+    const sig = `${uiLocale}|${kind}|${state}|${displayLabel}|${hideIdentity}|${isPromoted}|${isRepost}|${isUnread}|${isWhitelisted}|${whitelistEntry?.id ?? ''}`;
     if (shell.dataset.slsSig === sig) {
       return;
     }

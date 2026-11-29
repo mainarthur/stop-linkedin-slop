@@ -12,18 +12,50 @@ const firefoxDir = path.join(distDir, 'firefox');
 
 function copyStaticAssets(targetDir) {
   fs.copyFileSync(
-    path.join(rootDir, 'src/content/content.css'),
-    path.join(targetDir, 'content.css')
-  );
-  fs.copyFileSync(
     path.join(rootDir, 'src/popup/popup.html'),
     path.join(targetDir, 'popup.html')
   );
-  fs.copyFileSync(
-    path.join(rootDir, 'src/popup/popup.css'),
-    path.join(targetDir, 'popup.css')
-  );
   writeIconsToDir(path.join(targetDir, 'icons'));
+}
+
+const LOCALE_FOLDER_OVERRIDES = {
+  'zh-CN': ['zh_CN'],
+  'zh-TW': ['zh_TW'],
+  no: ['nb'],
+  pt: ['pt_BR', 'pt_PT'],
+  tl: ['fil'],
+};
+
+function writeLocales(targetDir, browserTarget) {
+  const catalog = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'src/shared/i18n/manifest-messages.json'), 'utf8')
+  );
+  const localesRoot = path.join(targetDir, '_locales');
+
+  for (const [code, strings] of Object.entries(catalog)) {
+    let folders;
+    if (code === 'pa') {
+      folders = browserTarget === 'firefox' ? ['pa'] : [];
+    } else {
+      folders = LOCALE_FOLDER_OVERRIDES[code] ?? [code];
+    }
+
+    const payload =
+      JSON.stringify(
+        {
+          extName: { message: strings.extName },
+          extDescription: { message: strings.extDescription },
+        },
+        null,
+        2
+      ) + '\n';
+
+    for (const folder of folders) {
+      const dir = path.join(localesRoot, folder);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'messages.json'), payload);
+    }
+  }
 }
 
 function writeManifests() {
@@ -70,9 +102,18 @@ function writeManifests() {
 async function bundleEntrypoints(targetDir) {
   const common = {
     bundle: true,
+    minify: true,
     format: 'iife',
     target: ['chrome114', 'firefox121'],
     platform: 'browser',
+    logLevel: 'silent',
+    sourcemap: false,
+  };
+
+  const cssCommon = {
+    bundle: false,
+    minify: true,
+    target: ['chrome114', 'firefox121'],
     logLevel: 'silent',
     sourcemap: false,
   };
@@ -93,21 +134,28 @@ async function bundleEntrypoints(targetDir) {
       entryPoints: [path.join(rootDir, 'src/popup/index.ts')],
       outfile: path.join(targetDir, 'popup.js'),
     }),
+    esbuild.build({
+      ...cssCommon,
+      entryPoints: [path.join(rootDir, 'src/content/content.css')],
+      outfile: path.join(targetDir, 'content.css'),
+    }),
+    esbuild.build({
+      ...cssCommon,
+      entryPoints: [path.join(rootDir, 'src/popup/popup.css')],
+      outfile: path.join(targetDir, 'popup.css'),
+    }),
   ]);
 }
 
 async function main() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(chromeDir, { recursive: true });
-  fs.mkdirSync(firefoxDir, { recursive: true });
 
-  await Promise.all([
-    bundleEntrypoints(chromeDir),
-    bundleEntrypoints(firefoxDir),
-  ]);
-
+  await bundleEntrypoints(chromeDir);
   copyStaticAssets(chromeDir);
-  copyStaticAssets(firefoxDir);
+  fs.cpSync(chromeDir, firefoxDir, { recursive: true });
+  writeLocales(chromeDir, 'chrome');
+  writeLocales(firefoxDir, 'firefox');
   writeManifests();
 
   console.log('Built dist/chrome and dist/firefox successfully.');

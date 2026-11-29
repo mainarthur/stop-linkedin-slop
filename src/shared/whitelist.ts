@@ -59,7 +59,9 @@ export function parseWhitelistInput(raw: string): WhitelistEntry | null {
   }
 
   if (
-    /^\/(?:mwlite\/)?(in|company|school)\//i.test(trimmed) ||
+    /^https?:\/\//i.test(trimmed) ||
+    /^www\./i.test(trimmed) ||
+    /^\/(?:mwlite\/)?/i.test(trimmed) ||
     /linkedin\.com/i.test(trimmed)
   ) {
     const candidate =
@@ -70,6 +72,7 @@ export function parseWhitelistInput(raw: string): WhitelistEntry | null {
     if (slug) {
       return { id: slug, label: slug, kind: 'slug' };
     }
+    return null;
   }
 
   const displayLabel = trimmed.replace(/\s+/g, ' ');

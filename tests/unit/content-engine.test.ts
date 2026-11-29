@@ -116,7 +116,32 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     wlBtn.click();
 
     expect(mobilePost.getAttribute('data-sls-gated')).toBe('open');
-    expect(mobilePost.querySelector('.sls-badge-whitelisted')?.textContent).toBe('Whitelisted');
+    const wlActiveBtn = mobilePost.querySelector('.sls-btn-whitelist.is-active');
+    expect(wlActiveBtn?.textContent).toBe('✓ Whitelisted');
+    expect(wlActiveBtn?.getAttribute('aria-pressed')).toBe('true');
+    engine.stop();
+  });
+
+  it('masks + Whitelist on collapsed cards when hideAuthorNames is enabled and writes zero localStorage', () => {
+    window.localStorage.clear();
+    mountFeedDom();
+    const engine = new ContentEngine(document, {
+      ...DEFAULT_SETTINGS,
+      mode: 'per-post',
+      hideAuthorNames: true,
+    });
+    engine.reconcile();
+
+    const desktopPost = document.getElementById('post-alice')!;
+    expect(desktopPost.querySelector('.sls-gate-title')?.textContent).toBe('Hidden post');
+    expect(desktopPost.querySelector('.sls-btn-whitelist')).toBeNull();
+    expect(window.localStorage.length).toBe(0);
+
+    (desktopPost.querySelector('.sls-btn-open') as HTMLButtonElement).click();
+    expect(desktopPost.getAttribute('data-sls-gated')).toBe('open');
+    expect(desktopPost.querySelector('.sls-gate-title')?.textContent).toBe('Alice Engineer');
+    expect(desktopPost.querySelector('.sls-btn-whitelist')?.textContent).toBe('+ Whitelist');
+    expect(window.localStorage.length).toBe(0);
     engine.stop();
   });
 
@@ -184,6 +209,35 @@ describe('ContentEngine with Skeleton Overlay gate', () => {
     engine.setSettings({ ...DEFAULT_SETTINGS, mode: 'off' });
     expect(document.querySelectorAll('[data-sls-ui="true"]')).toHaveLength(0);
     expect(document.querySelectorAll('[data-sls-gated]')).toHaveLength(0);
+    engine.stop();
+  });
+
+  it('adapts overlay language & RTL direction from <html lang> in auto mode and explicit language overrides', () => {
+    mountFeedDom();
+    document.documentElement.lang = 'ar';
+    const engine = new ContentEngine(document, {
+      ...DEFAULT_SETTINGS,
+      mode: 'per-post',
+      language: 'auto',
+    });
+    engine.reconcile();
+
+    const overlay = document.querySelector('#post-alice > .sls-gate-overlay') as HTMLElement;
+    expect(overlay.getAttribute('dir')).toBe('rtl');
+    expect(overlay.getAttribute('lang')).toBe('ar');
+    expect(overlay.querySelector('.sls-btn-open')?.textContent).toBe('إظهار');
+
+    engine.setSettings({
+      ...DEFAULT_SETTINGS,
+      mode: 'per-post',
+      language: 'de',
+    });
+    const updatedOverlay = document.querySelector('#post-alice > .sls-gate-overlay') as HTMLElement;
+    expect(updatedOverlay.getAttribute('dir')).toBe('ltr');
+    expect(updatedOverlay.getAttribute('lang')).toBe('de');
+    expect(updatedOverlay.querySelector('.sls-btn-open')?.textContent).toBe('Anzeigen');
+
+    document.documentElement.removeAttribute('lang');
     engine.stop();
   });
 });

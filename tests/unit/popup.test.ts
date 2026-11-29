@@ -47,6 +47,7 @@ describe('PopupController', () => {
 
     // 1. Default Full Block mode
     expect(document.getElementById('mode-pill')?.textContent).toBe('Full Block');
+    expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('full-block');
     expect(checkbox('opt-gate-notifs-full').disabled).toBe(false);
     expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(true);
     expect(checkbox('opt-hide-authors').disabled).toBe(true);
@@ -65,12 +66,16 @@ describe('PopupController', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(checkbox('opt-hide-authors').disabled).toBe(false);
 
-    // 2. Switch to Per-post gate
+    // 2. Switch to Per-post gate via ArrowRight keyboard navigation
+    const fullBtn = document.querySelector('.seg-btn[data-mode="full-block"]') as HTMLButtonElement;
     const gateBtn = document.querySelector('.seg-btn[data-mode="per-post"]') as HTMLButtonElement;
-    gateBtn.click();
+    fullBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await new Promise((r) => setTimeout(r, 10));
 
     expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post gate');
+    expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('per-post');
+    expect(gateBtn.tabIndex).toBe(0);
+    expect(fullBtn.tabIndex).toBe(-1);
     expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
     expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(false);
     expect(checkbox('opt-gate-notifs-full').disabled).toBe(true);
@@ -81,14 +86,12 @@ describe('PopupController', () => {
       false
     );
 
-    // Toggle Hide author names on & Hide Puzzles off sequentially
+    // Toggle Hide author names on & Hide Puzzles off concurrently without waiting between clicks
     checkbox('opt-hide-authors').checked = true;
     checkbox('opt-hide-authors').dispatchEvent(new Event('change'));
-    await new Promise((r) => setTimeout(r, 10));
-
     checkbox('opt-hide-puzzles').checked = false;
     checkbox('opt-hide-puzzles').dispatchEvent(new Event('change'));
-    await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => setTimeout(r, 20));
 
     expect((store[STORAGE_KEY] as { hideAuthorNames: boolean }).hideAuthorNames).toBe(true);
     expect((store[STORAGE_KEY] as { hidePuzzles: boolean }).hidePuzzles).toBe(false);
@@ -103,6 +106,14 @@ describe('PopupController', () => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await new Promise((r) => setTimeout(r, 10));
 
+    // Duplicate entry shows inline feedback without duplicating
+    wlInput.value = 'Ada Lovelace';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    const errorEl = document.getElementById('whitelist-error');
+    expect(errorEl?.hidden).toBe(false);
+    expect(errorEl?.textContent).toBe('Already in whitelist.');
+    expect(document.getElementById('whitelist-count')?.textContent).toBe('(2)');
+
     const chips = Array.from(document.querySelectorAll('.wl-chip-label')).map(
       (el) => el.textContent
     );
@@ -113,9 +124,11 @@ describe('PopupController', () => {
     (document.querySelector('.seg-btn[data-mode="off"]') as HTMLButtonElement).click();
     await new Promise((r) => setTimeout(r, 10));
 
+    expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('off');
     expect(document.getElementById('section-gate')?.classList.contains('is-disabled')).toBe(true);
-    expect(document.getElementById('section-rail')?.classList.contains('is-disabled')).toBe(true);
-    expect(document.getElementById('section-puzzles')?.classList.contains('is-disabled')).toBe(true);
+    expect(
+      document.getElementById('section-distractions')?.classList.contains('is-disabled')
+    ).toBe(true);
     expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
       true
     );
@@ -137,6 +150,26 @@ describe('PopupController', () => {
     (document.querySelector('.wl-chip-remove') as HTMLButtonElement).click();
     await new Promise((r) => setTimeout(r, 10));
     expect(document.querySelectorAll('.wl-chip')).toHaveLength(1);
+
+    // 4. Language selector: lists auto + 36 languages, switches to RTL Arabic, and restores LTR
+    const langSelect = document.getElementById('opt-language') as HTMLSelectElement;
+    expect(langSelect.options).toHaveLength(37);
+
+    langSelect.value = 'ar';
+    langSelect.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(document.documentElement.lang).toBe('ar');
+    expect((store[STORAGE_KEY] as { language: string }).language).toBe('ar');
+    expect(document.getElementById('mode-pill')?.textContent).toBe('تغطية كل منشور');
+
+    langSelect.value = 'auto';
+    langSelect.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(document.documentElement.lang).toBe('en');
 
     controller.destroy();
   });

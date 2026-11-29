@@ -1,3 +1,5 @@
+import { getUiLanguage, isExtensionRuntime } from '../shared/browser-api';
+import { resolveLocale, resolvePreferredLocale } from '../shared/i18n/locales';
 import { RouteKind, classifyRoute } from '../shared/routes';
 import {
   DEFAULT_SETTINGS,
@@ -14,52 +16,66 @@ import { syncFullBlockPlaceholder } from './placeholder';
 import { tagRightRailModules, tagStandalonePuzzles } from './right-rail';
 import { syncPageTheme } from './theme';
 
-const LOCAL_CACHE_KEY = '__sls_settings_cache';
+const IGNORED_MUTATION_ANCESTORS = '[data-sls-ui="true"], #msg-overlay, header, nav';
+
+function setAttrIfChanged(el: Element, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value);
+  }
+}
 
 export function applyRootAttributes(
   rootEl: HTMLElement,
   route: RouteKind,
-  settings: ExtensionSettings,
-  pathname = '/'
+  settings: ExtensionSettings
 ): void {
-  const isGamesPage = /^\/games(\/|$)/i.test(pathname);
-  rootEl.setAttribute('data-sls-route', route);
-  rootEl.setAttribute('data-sls-mode', settings.mode);
-  rootEl.setAttribute(
+  const isGamesPage = route === 'games';
+  setAttrIfChanged(rootEl, 'data-sls-route', route);
+  setAttrIfChanged(rootEl, 'data-sls-mode', settings.mode);
+  setAttrIfChanged(
+    rootEl,
     'data-sls-gate-notifs',
     shouldGateNotifications(settings) ? 'true' : 'false'
   );
   const hideRailActive = route === 'home-feed' && settings.mode !== 'off';
-  rootEl.setAttribute(
+  setAttrIfChanged(
+    rootEl,
     'data-sls-hide-news',
     hideRailActive && settings.hideNews ? 'true' : 'false'
   );
-  rootEl.setAttribute(
+  setAttrIfChanged(
+    rootEl,
     'data-sls-hide-puzzles',
     settings.mode !== 'off' && settings.hidePuzzles && !isGamesPage ? 'true' : 'false'
   );
-  rootEl.setAttribute(
+  setAttrIfChanged(
+    rootEl,
     'data-sls-hide-recs',
     hideRailActive && settings.hideSidebarRecommendations ? 'true' : 'false'
   );
 }
 
-function readCachedSettings(): ExtensionSettings {
-  try {
-    const raw = globalThis.localStorage?.getItem(LOCAL_CACHE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    return normalizeSettings(JSON.parse(raw));
-  } catch {
-    return DEFAULT_SETTINGS;
+function isRelevantMutationBatch(mutations: MutationRecord[]): boolean {
+  for (const m of mutations) {
+    const targetEl =
+      m.target instanceof Element ? m.target : m.target.parentElement;
+    if (targetEl?.closest(IGNORED_MUTATION_ANCESTORS)) {
+      continue;
+    }
+    if (m.addedNodes.length > 0) {
+      return true;
+    }
+    for (const removed of m.removedNodes) {
+      if (
+        removed instanceof Element &&
+        (removed.getAttribute('data-sls-ui') === 'true' ||
+          Boolean(removed.querySelector('[data-sls-ui="true"]')))
+      ) {
+        return true;
+      }
+    }
   }
-}
-
-function writeCachedSettings(settings: ExtensionSettings): void {
-  try {
-    globalThis.localStorage?.setItem(LOCAL_CACHE_KEY, JSON.stringify(settings));
-  } catch {
-    // Ignore storage quota / disabled localStorage errors.
-  }
+  return false;
 }
 
 export class ContentEngine {
@@ -67,23 +83,68 @@ export class ContentEngine {
   private route: RouteKind;
   private lastHref: string;
   private rafScheduled = false;
+  private pendingRafId: number | null = null;
+  private pendingTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private isReconciling = false;
+  private bodyThemeObserved = false;
   private observer: MutationObserver | null = null;
   private themeObserver: MutationObserver | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private unsubscribeStorage: (() => void) | null = null;
+  private cleanupListeners: Array<() => void> = [];
   private readonly gate = new GateController();
 
   private readonly skipInitialLoad: boolean;
 
   constructor(private readonly doc: Document, initialSettings?: ExtensionSettings) {
     this.skipInitialLoad = initialSettings !== undefined;
-    this.settings = initialSettings ?? readCachedSettings();
+    this.settings = initialSettings ?? DEFAULT_SETTINGS;
     const loc = this.doc.defaultView?.location ?? globalThis.location;
     this.lastHref = loc.href;
     this.route = classifyRoute(loc);
     syncPageTheme(this.doc);
-    applyRootAttributes(this.doc.documentElement, this.route, this.settings, loc.pathname);
+    applyRootAttributes(this.doc.documentElement, this.route, this.settings);
+  }
+
+  private readonly runGuarded = (fn: () => void): void => {
+    if (this.isReconciling) {
+      fn();
+      return;
+    }
+    this.isReconciling = true;
+    try {
+      fn();
+    } finally {
+      this.isReconciling = false;
+    }
+  };
+
+  private readonly handleWhitelistToggle = (entry: WhitelistEntry, add: boolean): void => {
+    const nextList = add
+      ? [...this.settings.whitelist.filter((w) => w.id !== entry.id), entry]
+      : this.settings.whitelist.filter((w) => w.id !== entry.id);
+    this.settings = normalizeSettings({ ...this.settings, whitelist: nextList });
+    this.reconcile();
+    void saveSettings((current) => ({
+      whitelist: add
+        ? [...current.whitelist.filter((w) => w.id !== entry.id), entry]
+        : current.whitelist.filter((w) => w.id !== entry.id),
+    }));
+  };
+
+  private readonly handleSwitchToGate = (): void => {
+    this.settings = normalizeSettings({ ...this.settings, mode: 'per-post' });
+    this.reconcile();
+    void saveSettings({ mode: 'per-post' });
+  };
+
+  private ensureBodyThemeObserver(): void {
+    if (this.bodyThemeObserved || !this.themeObserver || !this.doc.body) return;
+    this.themeObserver.observe(this.doc.body, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+    this.bodyThemeObserved = true;
   }
 
   public start(): void {
@@ -92,67 +153,87 @@ export class ContentEngine {
     if (!this.skipInitialLoad) {
       void loadSettings().then((loaded) => {
         this.settings = loaded;
-        writeCachedSettings(loaded);
         this.reconcile();
       });
     }
 
     this.unsubscribeStorage = subscribeSettings((next) => {
       this.settings = next;
-      writeCachedSettings(next);
       this.reconcile();
     });
 
     const win = this.doc.defaultView;
     const onUrlEvent = () => this.checkRouteAndReconcile();
-    win?.addEventListener('popstate', onUrlEvent);
-    win?.addEventListener('hashchange', onUrlEvent);
-    const nav = (win as unknown as { navigation?: EventTarget })?.navigation;
-    nav?.addEventListener?.('navigate', () => {
-      // Defer 1 microtask so location.href reflects the navigated URL when needed.
-      queueMicrotask(onUrlEvent);
-    });
+    if (win) {
+      win.addEventListener('popstate', onUrlEvent);
+      win.addEventListener('hashchange', onUrlEvent);
+      this.cleanupListeners.push(() => {
+        win.removeEventListener('popstate', onUrlEvent);
+        win.removeEventListener('hashchange', onUrlEvent);
+      });
+
+      const nav = (win as unknown as { navigation?: EventTarget })?.navigation;
+      if (nav?.addEventListener) {
+        const onNavigate = () => {
+          // Defer 1 microtask so location.href reflects the navigated URL when needed.
+          queueMicrotask(onUrlEvent);
+        };
+        nav.addEventListener('navigate', onNavigate);
+        this.cleanupListeners.push(() => nav.removeEventListener('navigate', onNavigate));
+      }
+    }
+
+    const onDomReady = () => {
+      this.ensureBodyThemeObserver();
+      syncPageTheme(this.doc);
+      this.reconcile();
+    };
+    this.doc.addEventListener('DOMContentLoaded', onDomReady);
+    this.cleanupListeners.push(() => this.doc.removeEventListener('DOMContentLoaded', onDomReady));
+
+    const onVisibilityChange = () => {
+      if (!this.doc.hidden) {
+        syncPageTheme(this.doc);
+        this.checkRouteAndReconcile();
+      }
+    };
+    this.doc.addEventListener('visibilitychange', onVisibilityChange);
+    this.cleanupListeners.push(() =>
+      this.doc.removeEventListener('visibilitychange', onVisibilityChange)
+    );
 
     const target = this.doc.documentElement;
     if (target) {
-      this.observer = new MutationObserver(() => {
+      this.observer = new MutationObserver((mutations) => {
         if (this.isReconciling) return;
         const currentHref = this.doc.defaultView?.location?.href ?? '';
         if (currentHref && currentHref !== this.lastHref) {
           this.checkRouteAndReconcile();
           return;
         }
+        if (!isRelevantMutationBatch(mutations)) return;
         this.scheduleReconcile();
       });
       this.observer.observe(target, { childList: true, subtree: true });
 
-      this.themeObserver = new MutationObserver(() => {
+      this.themeObserver = new MutationObserver((mutations) => {
         syncPageTheme(this.doc);
+        if (mutations.some((m) => m.attributeName === 'lang')) {
+          this.scheduleReconcile();
+        }
       });
       this.themeObserver.observe(target, {
         attributes: true,
-        attributeFilter: ['class', 'data-theme', 'style'],
+        attributeFilter: ['class', 'data-theme', 'style', 'lang'],
       });
-      if (this.doc.body) {
-        this.themeObserver.observe(this.doc.body, {
-          attributes: true,
-          attributeFilter: ['class', 'data-theme', 'style'],
-        });
-      }
+      this.ensureBodyThemeObserver();
     }
 
     this.pollTimer = setInterval(() => {
-      if (this.isReconciling || !this.doc.documentElement) return;
+      if (this.doc.hidden || this.isReconciling || !this.doc.documentElement) return;
       const currentHref = this.doc.defaultView?.location?.href ?? '';
       if (currentHref && currentHref !== this.lastHref) {
         this.checkRouteAndReconcile();
-        return;
-      }
-      if (
-        (this.route === 'home-feed' && this.settings.mode === 'per-post') ||
-        (this.route === 'notifications' && shouldGateNotifications(this.settings))
-      ) {
-        this.reconcile();
       }
     }, 1000);
   }
@@ -162,18 +243,39 @@ export class ContentEngine {
     this.observer = null;
     this.themeObserver?.disconnect();
     this.themeObserver = null;
+    this.bodyThemeObserved = false;
+
     if (this.pollTimer !== null) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
     }
+
+    const win = this.doc.defaultView;
+    if (this.pendingRafId !== null && win && typeof win.cancelAnimationFrame === 'function') {
+      win.cancelAnimationFrame(this.pendingRafId);
+    }
+    this.pendingRafId = null;
+    if (this.pendingTimeoutId !== null) {
+      clearTimeout(this.pendingTimeoutId);
+      this.pendingTimeoutId = null;
+    }
+    this.rafScheduled = false;
+
+    for (const cleanup of this.cleanupListeners) {
+      cleanup();
+    }
+    this.cleanupListeners = [];
+
     this.unsubscribeStorage?.();
     this.unsubscribeStorage = null;
     this.gate.clearAllGates(this.doc);
+    this.doc.querySelectorAll('.sls-placeholder-card[data-sls-ui="true"]').forEach((el) => el.remove());
+    tagRightRailModules(this.doc, false);
+    tagStandalonePuzzles(this.doc, true);
   }
 
   public setSettings(next: ExtensionSettings): void {
     this.settings = next;
-    writeCachedSettings(next);
     this.reconcile();
   }
 
@@ -184,6 +286,7 @@ export class ContentEngine {
       this.gate.resetSessionOverrides();
     }
     this.route = classifyRoute(loc);
+    syncPageTheme(this.doc);
     this.reconcile();
   }
 
@@ -193,13 +296,15 @@ export class ContentEngine {
     const win = this.doc.defaultView;
     const run = () => {
       this.rafScheduled = false;
+      this.pendingRafId = null;
+      this.pendingTimeoutId = null;
       if (!this.doc.documentElement) return;
       this.reconcile();
     };
     if (win && typeof win.requestAnimationFrame === 'function') {
-      win.requestAnimationFrame(run);
+      this.pendingRafId = win.requestAnimationFrame(run);
     } else {
-      setTimeout(run, 16);
+      this.pendingTimeoutId = setTimeout(run, 16);
     }
   }
 
@@ -208,45 +313,60 @@ export class ContentEngine {
     this.isReconciling = true;
     try {
       const loc = this.doc.defaultView?.location ?? globalThis.location;
-      const isGamesPage = /^\/games(\/|$)/i.test(loc.pathname || '/');
       this.route = classifyRoute(loc);
-      syncPageTheme(this.doc);
-      applyRootAttributes(this.doc.documentElement, this.route, this.settings, loc.pathname);
+      const isGamesPage = this.route === 'games';
+      const docLang = this.doc.documentElement?.lang;
+      const domLocale = resolveLocale(docLang);
+      const uiLocale = resolvePreferredLocale(this.settings.language, docLang, getUiLanguage());
+      this.ensureBodyThemeObserver();
+      if (!this.observer) {
+        syncPageTheme(this.doc);
+      }
+      applyRootAttributes(this.doc.documentElement, this.route, this.settings);
       tagStandalonePuzzles(this.doc, isGamesPage);
-
-      const handleWhitelistToggle = (entry: WhitelistEntry, add: boolean) => {
-        const nextList = add
-          ? [...this.settings.whitelist.filter((w) => w.id !== entry.id), entry]
-          : this.settings.whitelist.filter((w) => w.id !== entry.id);
-        this.settings = normalizeSettings({ ...this.settings, whitelist: nextList });
-        writeCachedSettings(this.settings);
-        this.reconcile();
-        void saveSettings({ whitelist: nextList });
-      };
-
-      const handleSwitchToGate = () => {
-        this.settings = normalizeSettings({ ...this.settings, mode: 'per-post' });
-        writeCachedSettings(this.settings);
-        this.reconcile();
-        void saveSettings({ mode: 'per-post' });
-      };
 
       if (this.route === 'home-feed') {
         if (this.settings.mode === 'per-post') {
-          this.gate.applyFeedGates(this.doc, this.settings, handleWhitelistToggle);
+          this.gate.applyFeedGates(
+            this.doc,
+            this.settings,
+            this.handleWhitelistToggle,
+            this.runGuarded,
+            uiLocale,
+            domLocale
+          );
         } else {
           this.gate.clearAllGates(this.doc);
         }
-        syncFullBlockPlaceholder(this.doc, this.settings, this.route, handleSwitchToGate);
-        tagRightRailModules(this.doc, this.settings.mode !== 'off');
+        syncFullBlockPlaceholder(
+          this.doc,
+          this.settings,
+          this.route,
+          this.handleSwitchToGate,
+          uiLocale
+        );
+        tagRightRailModules(this.doc, this.settings.mode !== 'off', domLocale);
         return;
       }
 
       if (this.route === 'notifications') {
-        syncFullBlockPlaceholder(this.doc, this.settings, this.route, handleSwitchToGate);
-        tagRightRailModules(this.doc, false);
+        syncFullBlockPlaceholder(
+          this.doc,
+          this.settings,
+          this.route,
+          this.handleSwitchToGate,
+          uiLocale
+        );
+        tagRightRailModules(this.doc, false, domLocale);
         if (shouldGateNotifications(this.settings)) {
-          this.gate.applyNotificationGates(this.doc, this.settings, handleWhitelistToggle);
+          this.gate.applyNotificationGates(
+            this.doc,
+            this.settings,
+            this.handleWhitelistToggle,
+            this.runGuarded,
+            uiLocale,
+            domLocale
+          );
         } else {
           this.gate.clearAllGates(this.doc);
         }
@@ -255,8 +375,14 @@ export class ContentEngine {
 
       // 'other': /feed/update/..., /posts/..., /messaging/, /jobs/, /in/..., etc.
       this.gate.clearAllGates(this.doc);
-      syncFullBlockPlaceholder(this.doc, this.settings, this.route, handleSwitchToGate);
-      tagRightRailModules(this.doc, false);
+      syncFullBlockPlaceholder(
+        this.doc,
+        this.settings,
+        this.route,
+        this.handleSwitchToGate,
+        uiLocale
+      );
+      tagRightRailModules(this.doc, false, domLocale);
     } finally {
       this.isReconciling = false;
     }
@@ -264,11 +390,7 @@ export class ContentEngine {
 }
 
 // Boot immediately when executed in a browser page context (not during unit test imports).
-const runtimeId =
-  (globalThis as { browser?: { runtime?: { id?: string } } }).browser?.runtime?.id ??
-  (globalThis as { chrome?: { runtime?: { id?: string } } }).chrome?.runtime?.id;
-
-if (typeof document !== 'undefined' && runtimeId) {
+if (typeof document !== 'undefined' && isExtensionRuntime()) {
   const engine = new ContentEngine(document);
   engine.start();
 }

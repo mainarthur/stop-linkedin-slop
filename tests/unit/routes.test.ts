@@ -35,6 +35,20 @@ describe('classifyRoute', () => {
     expect(classifyRoute(new URL('https://www.linkedin.com/games/queens/'))).toBe('games');
   });
 
+  it('treats /mwlite/ mobile routes consistently with desktop routes', () => {
+    expect(classifyRoute(new URL('https://www.linkedin.com/mwlite/'))).toBe('home-feed');
+    expect(classifyRoute(new URL('https://www.linkedin.com/mwlite/feed/'))).toBe('home-feed');
+    expect(
+      classifyRoute(
+        new URL('https://www.linkedin.com/mwlite/feed/?highlightedUpdateUrn=urn:li:activity:1')
+      )
+    ).toBe('other');
+    expect(classifyRoute(new URL('https://www.linkedin.com/mwlite/notifications/'))).toBe(
+      'notifications'
+    );
+    expect(classifyRoute(new URL('https://www.linkedin.com/mwlite/games/queens/'))).toBe('games');
+  });
+
   it('treats single posts, messaging, jobs, profiles, company pages, and search as other', () => {
     const urls = [
       'https://www.linkedin.com/feed/update/urn:li:activity:999/',

@@ -1,4 +1,8 @@
-import { registerLifecycleListeners, setBadge } from '../shared/browser-api';
+import {
+  isExtensionRuntime,
+  registerLifecycleListeners,
+  setBadge,
+} from '../shared/browser-api';
 import { ExtensionSettings, loadSettings, subscribeSettings } from '../shared/settings';
 
 export async function syncActionBadge(settings: ExtensionSettings): Promise<void> {
@@ -29,10 +33,6 @@ export function initBackground(): void {
   void syncAllFromStorage();
 }
 
-const runtimeId =
-  (globalThis as { browser?: { runtime?: { id?: string } } }).browser?.runtime?.id ??
-  (globalThis as { chrome?: { runtime?: { id?: string } } }).chrome?.runtime?.id;
-
-if (runtimeId) {
+if (isExtensionRuntime()) {
   initBackground();
 }

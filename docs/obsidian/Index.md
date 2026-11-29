@@ -5,7 +5,7 @@ updated: 2026-11-29
 category: index
 status: active
 ---
-# Stop LI Slop — Memdoc Index
+# Stop LinkedIn Slop — Memdoc Index
 
 ## General & Usage Documentation
 - [[docs/Setup-and-Usage|Setup and Usage]]

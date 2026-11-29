@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Stop LI Slop</title>
+    <title>Stop LinkedIn Slop</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <main class="popup">
       <header class="popup-header">
         <div>
-          <h1 class="popup-title">Stop LI Slop</h1>
-          <p class="popup-subtitle">Feed control without breaking LinkedIn</p>
+          <h1 id="popup-title" class="popup-title">Stop LinkedIn Slop</h1>
+          <p id="popup-subtitle" class="popup-subtitle">Feed control without breaking LinkedIn</p>
         </div>
-        <span id="mode-pill" class="mode-pill">Full Block</span>
+        <span id="mode-pill" class="mode-pill" data-mode="full-block">Full Block</span>
       </header>
 
       <section class="section" aria-labelledby="mode-label">
@@ -24,6 +24,7 @@
             class="seg-btn"
             role="radio"
             aria-checked="true"
+            tabindex="0"
             data-mode="full-block"
           >
             Full Block
@@ -33,6 +34,7 @@
             class="seg-btn"
             role="radio"
             aria-checked="false"
+            tabindex="-1"
             data-mode="per-post"
           >
             Per-post gate
@@ -42,6 +44,7 @@
             class="seg-btn"
             role="radio"
             aria-checked="false"
+            tabindex="-1"
             data-mode="off"
           >
             Off
@@ -53,44 +56,46 @@
       </section>
 
       <section id="section-gate" class="section">
-        <div class="section-label">Gate &amp; Privacy</div>
+        <div id="gate-label" class="section-label">Gate &amp; Privacy</div>
         <label class="toggle-row">
           <input type="checkbox" id="opt-gate-notifs-per-post" />
-          <span>Gate notifications (Per-post mode)</span>
+          <span id="lbl-gate-notifs-per-post">Gate notifications (Per-post mode)</span>
         </label>
         <label class="toggle-row">
           <input type="checkbox" id="opt-gate-notifs-full" />
-          <span>Gate notifications (Full Block mode)</span>
+          <span id="lbl-gate-notifs-full">Gate notifications (Full Block mode)</span>
         </label>
         <label class="toggle-row">
           <input type="checkbox" id="opt-hide-authors" />
-          <span>Hide author names on overlays</span>
+          <span id="lbl-hide-authors">Hide author names on overlays</span>
         </label>
+        <p id="gate-hint" class="hint-text">
+          Enable notification gating above to mask author names in Full Block mode.
+        </p>
       </section>
 
-      <section id="section-rail" class="section">
-        <div class="section-label">Right-rail distractions (Home feed)</div>
+      <section id="section-distractions" class="section">
+        <div id="distractions-label" class="section-label">Distractions</div>
         <label class="toggle-row">
           <input type="checkbox" id="opt-hide-news" />
-          <span>Hide LinkedIn News</span>
+          <span id="lbl-hide-news">Hide LinkedIn News</span>
         </label>
         <label class="toggle-row">
           <input type="checkbox" id="opt-hide-recs" />
-          <span>Hide "Add to your feed" &amp; Sidebar Ads</span>
+          <span id="lbl-hide-recs">Hide "Add to your feed" &amp; Sidebar Ads</span>
         </label>
-      </section>
-
-      <section id="section-puzzles" class="section">
-        <div class="section-label">Puzzles &amp; Games</div>
         <label class="toggle-row">
           <input type="checkbox" id="opt-hide-puzzles" />
-          <span>Hide Puzzles &amp; Games</span>
+          <span id="lbl-hide-puzzles">Hide Puzzles &amp; Games</span>
         </label>
-        <p class="hint-text">Independent of LinkedIn News; direct <code>/games/</code> links stay playable.</p>
+        <p id="distractions-hint" class="hint-text">News &amp; sidebar toggles apply on Home feed; direct <code>/games/</code> links stay playable.</p>
       </section>
 
       <section id="section-whitelist" class="section">
-        <div class="section-label">Author Whitelist (Per-post gate)</div>
+        <div class="section-header">
+          <div id="whitelist-label" class="section-label">Author Whitelist (Per-post gate)</div>
+          <span id="whitelist-count" class="section-count" hidden></span>
+        </div>
         <form id="whitelist-form" class="whitelist-form">
           <input
             id="whitelist-input"
@@ -98,16 +103,23 @@
             placeholder="Name, in/slug, or profile URL"
             aria-label="Whitelist LinkedIn author or profile URL"
           />
-          <button type="submit" class="add-btn">Add</button>
+          <button id="whitelist-add-btn" type="submit" class="add-btn">Add</button>
         </form>
-        <p id="whitelist-error" class="error-text" hidden></p>
+        <p id="whitelist-error" class="error-text" role="status" aria-live="polite" hidden></p>
         <div id="whitelist-list" class="whitelist-list"></div>
         <p id="whitelist-empty" class="hint-text">
           Add a name, slug (<code>in/alice</code>), or profile URL — or tap <code>+ Whitelist</code> on any post.
         </p>
       </section>
 
-      <p class="footer-note">Skeleton-overlay gate · Zero network interception</p>
+      <section id="section-language" class="section section-compact">
+        <label class="select-row" for="opt-language">
+          <span id="lbl-language">Language</span>
+          <select id="opt-language" class="lang-select" aria-labelledby="lbl-language"></select>
+        </label>
+      </section>
+
+      <p id="footer-note" class="footer-note">Skeleton-overlay gate · Zero network interception</p>
     </main>
     <script src="popup.js"></script>
   </body>

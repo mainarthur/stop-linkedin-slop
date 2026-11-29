@@ -3,9 +3,9 @@ import { BrowserContext, Page, chromium, expect, test } from '@playwright/test';
 
 const EXTENSION_PATH = path.resolve(process.cwd(), 'dist/chrome');
 
-function homeFeedHtml(): string {
+function homeFeedHtml(lang = 'en', promotedLabel = 'Promoted'): string {
   return `<!doctype html>
-<html>
+<html lang="${lang}">
   <head><meta charset="utf-8"><title>Feed | LinkedIn</title></head>
   <body>
     <header id="global-nav"><nav><a href="/messaging/">Messaging</a><a href="/jobs/">Jobs</a></nav></header>
@@ -29,7 +29,7 @@ function homeFeedHtml(): string {
           <div class="feed-shared-update-v2" data-urn="urn:li:activity:102" id="post-ad">
             <div class="feed-shared-actor">
               <a href="/company/sponsored-slop/"><span class="feed-shared-actor__name">Sponsored Slop</span></a>
-              <span class="feed-shared-actor__sub-description">Promoted</span>
+              <span class="feed-shared-actor__sub-description">${promotedLabel}</span>
             </div>
             <div class="feed-shared-update-v2__description">Promoted ad content</div>
           </div>
@@ -40,6 +40,20 @@ function homeFeedHtml(): string {
             <div class="_hashed_body">Modern React SDUI post without data-urn</div>
             <div class="_hashed_actions">
               <button type="button" aria-label="Like">Like</button>
+            </div>
+          </div>
+          <div role="listitem" id="wrapped-outer">
+            <div data-view-name="feed-full-update" data-urn="urn:li:activity:104" id="wrapped-post">
+              <div class="update-components-actor">
+                <a class="update-components-actor__title" href="/in/wrapped-author/">
+                  <span aria-hidden="true">Wrapped Author</span>
+                </a>
+              </div>
+              <div class="update-components-text" id="wrapped-post-body">Wrapped post content</div>
+              <div data-urn="urn:li:share:999" id="quoted-repost">
+                <a href="/in/quoted-author/">Quoted Author</a>
+                <p id="quoted-repost-body">Quoted repost content</p>
+              </div>
             </div>
           </div>
         </div>
@@ -149,6 +163,14 @@ async function setupLinkedInRoutes(context: BrowserContext): Promise<void> {
       return route.fulfill({ status: 200, contentType: 'text/html', body: messagingHtml() });
     }
 
+    if (url.searchParams.get('lang') === 'de') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: homeFeedHtml('de', 'Anzeige'),
+      });
+    }
+
     return route.fulfill({ status: 200, contentType: 'text/html', body: homeFeedHtml() });
   });
 }
@@ -174,7 +196,7 @@ async function launchWithExtension(): Promise<{
   return { context, extensionId: id };
 }
 
-test.describe('Stop LI Slop Skeleton-Overlay MV3 Extension E2E', () => {
+test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
   test('Full Block, zero DNR, Skeleton-Overlay Per-post gate (Show/Hide/+ Whitelist), independent News/Puzzles, and Off mode', async () => {
     const { context, extensionId } = await launchWithExtension();
     try {
@@ -191,6 +213,10 @@ test.describe('Stop LI Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#post-alice')).toBeHidden();
         await expect(page.locator('#post-ad')).toBeHidden();
         await expect(page.locator('#sdui-post-103')).toBeHidden();
+        await expect(page.locator('#wrapped-post')).toBeHidden();
+
+        // Zero LinkedIn window.localStorage footprint
+        expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
 
         await expect(page.locator('#feed-news-module')).toBeHidden();
         await expect(page.locator('#games-entrypoints-module')).toBeHidden();
@@ -253,8 +279,18 @@ test.describe('Stop LI Slop Skeleton-Overlay MV3 Extension E2E', () => {
         // Click + Whitelist on SDUI post -> auto-opens and persists in popup
         await page.locator('#sdui-post-103 > .sls-gate-overlay .sls-btn-whitelist').click();
         await expect(page.locator('#sdui-post-103 ._hashed_body')).toBeVisible();
-        await expect(page.locator('#sdui-post-103 > .sls-gate-bar .sls-badge-whitelisted')).toBeVisible();
+        await expect(
+          page.locator('#sdui-post-103 > .sls-gate-bar .sls-btn-whitelist.is-active')
+        ).toBeVisible();
         await expect(popupPage.locator('.wl-chip')).toHaveCount(1);
+
+        // Nested wrapped post + quoted repost stay visible once opened
+        const wrappedOverlay = page.locator('#wrapped-post > .sls-gate-overlay');
+        await expect(wrappedOverlay).toBeVisible();
+        await expect(page.locator('#wrapped-post-body')).toBeHidden();
+        await wrappedOverlay.locator('.sls-btn-open').click();
+        await expect(page.locator('#wrapped-post-body')).toBeVisible();
+        await expect(page.locator('#quoted-repost-body')).toBeVisible();
       });
 
       // 4. Independent News vs Puzzles toggles (even when Puzzles is nested inside #feed-news-module)
@@ -269,8 +305,45 @@ test.describe('Stop LI Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#games-entrypoints-module')).toBeVisible();
       });
 
-      // 5. Off mode removes all overlays/bars & reveals native posts
+      // 5. Mobile notification overlay layout (390x844)
+      await test.step('Mobile viewport notification overlay renders cleanly without clipping Show', async () => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('https://www.linkedin.com/notifications/');
+        const notifCard = page.locator('article.nt-card').first();
+        const showBtn = notifCard.locator('.sls-gate-overlay .sls-btn-open');
+        await expect(showBtn).toBeVisible();
+        await showBtn.click();
+        await expect(notifCard.locator('strong')).toBeVisible();
+        await expect(notifCard.locator('.sls-gate-bar .sls-btn-hide')).toBeVisible();
+        await page.setViewportSize({ width: 1280, height: 800 });
+      });
+
+      // 6. Language switching (Arabic RTL) & auto-detection of localized German LinkedIn DOM
+      await test.step('Internationalization: RTL Arabic popup/overlays and German DOM detection', async () => {
+        await page.goto('https://www.linkedin.com/feed/');
+        await popupPage.locator('#opt-language').selectOption('ar');
+        await expect(popupPage.locator('html')).toHaveAttribute('dir', 'rtl');
+        await expect(page.locator('#post-alice > .sls-gate-overlay')).toHaveAttribute('dir', 'rtl');
+        await expect(page.locator('#post-alice > .sls-gate-overlay .sls-btn-open')).toHaveText(
+          'إظهار'
+        );
+
+        await popupPage.locator('#opt-language').selectOption('auto');
+        await expect(popupPage.locator('html')).toHaveAttribute('dir', 'ltr');
+
+        await page.goto('https://www.linkedin.com/feed/?lang=de');
+        await expect(page.locator('#post-ad > .sls-gate-overlay')).toHaveAttribute('lang', 'de');
+        await expect(
+          page.locator('#post-ad > .sls-gate-overlay .sls-badge-promoted')
+        ).toHaveText('Anzeige');
+        await expect(page.locator('#post-ad > .sls-gate-overlay .sls-btn-open')).toHaveText(
+          'Anzeigen'
+        );
+      });
+
+      // 7. Off mode removes all overlays/bars & reveals native posts
       await test.step('Off mode removes all overlays and bars', async () => {
+        await page.goto('https://www.linkedin.com/feed/');
         await popupPage.locator('.seg-btn[data-mode="off"]').click();
         await expect(page.locator('[data-sls-ui="true"]')).toHaveCount(0);
         await expect(page.locator('#post-alice .update-components-text')).toBeVisible();

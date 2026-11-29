@@ -1,8 +1,8 @@
 export type RouteKind = 'home-feed' | 'notifications' | 'games' | 'other';
 
-const HOME_FEED_PATH_RE = /^\/(feed\/?)?$/i;
-const NOTIFICATIONS_PATH_RE = /^\/notifications(\/.*)?$/i;
-const GAMES_PATH_RE = /^\/games(\/|$)/i;
+const HOME_FEED_PATH_RE = /^\/(?:mwlite\/)?(feed\/?)?$/i;
+const NOTIFICATIONS_PATH_RE = /^\/(?:mwlite\/)?notifications(\/.*)?$/i;
+const GAMES_PATH_RE = /^\/(?:mwlite\/)?games(\/|$)/i;
 
 /**
  * Classifies a LinkedIn URL into 'home-feed', 'notifications', 'games', or 'other'.

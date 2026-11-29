@@ -7,26 +7,33 @@ status: active
 ---
 # Architecture Overview
 
-**Stop LI Slop** is a cross-browser Manifest V3 extension targeting **Google Chrome** and **Mozilla Firefox** (Desktop & Android) using `document_start` CSS + a non-destructive skeleton-overlay content script, with **zero network interception**.
+**Stop LinkedIn Slop** is a cross-browser Manifest V3 extension targeting **Google Chrome** and **Mozilla Firefox** (Desktop & Android) using `document_start` CSS + a non-destructive skeleton-overlay content script, with **zero network interception**.
 
 ## Design Goals
-1. **Zero network interception:** No `declarativeNetRequest` or Voyager API blocking (`storage` permission only + `https://*.linkedin.com/*` host access).
+1. **Zero network interception & zero page-origin storage footprint:** No `declarativeNetRequest` or Voyager API blocking (`storage` permission only + `https://*.linkedin.com/*` host access), and zero `window.localStorage` / page-origin storage writes (settings live in extension-private `storage.local` + best-effort `storage.sync`).
 2. **Keep every non-feed LinkedIn feature working:** Top navigation, Search, Messaging, Jobs, Notifications, My Network, User/Company Profile pages, *"Start a post"* composer, `/games/`, and direct post links (`/feed/update/...`, `/posts/...`, `/feed/?highlightedUpdateUrn=...`).
-3. **Non-destructive Skeleton-Overlay Gate:** In **Per-post gate** mode, posts and notifications are covered by an animated skeleton card + frosted scrim with **Show** and **+ Whitelist** controls (`Hide` when opened) on both desktop and mobile LinkedIn.
+3. **Non-destructive Skeleton-Overlay Gate:** In **Per-post gate** mode, posts and notifications are covered by a GPU-composited skeleton card + scrim with **Show** and **+ Whitelist** controls (`Hide` when opened) on both desktop and mobile LinkedIn.
+4. **36-Language Internationalization & RTL Support:** Full localization across all 36 official LinkedIn languages (including RTL layout for Arabic, Hebrew, and Persian) via `_locales/`, split `content`/`popup` catalogs, and localized LinkedIn DOM term matching.
 
 ## Component Map
 
 ```text
 src/
 ├── shared/
-│   ├── browser-api.ts   # Unified Chrome/Firefox wrapper (storage + action badge + runtime lifecycle)
-│   ├── routes.ts        # Route classifier ('home-feed' | 'notifications' | 'games' | 'other')
-│   ├── settings.ts      # Normalized settings, defaults, 'whitelist-only' -> 'per-post' migration
+│   ├── i18n/
+│   │   ├── locales.ts           # 36-locale registry, BCP-47/legacy alias resolver, RTL detection
+│   │   ├── content-messages.ts  # In-page overlay/placeholder strings (36 languages)
+│   │   ├── popup-messages.ts    # Popup UI strings (36 languages)
+│   │   └── manifest-messages.json # Build-time WebExtension _locales/*/messages.json source
+│   ├── browser-api.ts   # Unified Chrome/Firefox wrapper (local+sync storage, i18n, badge, runtime)
+│   ├── routes.ts        # Route classifier ('home-feed' | 'notifications' | 'games' | 'other', desktop + /mwlite/)
+│   ├── settings.ts      # Normalized settings, serialized saves, 'whitelist-only' -> 'per-post' migration
 │   └── whitelist.ts     # LinkedIn slug (/in, /company, /school, /mwlite/) & display-name matcher
 ├── content/
-│   ├── content.css      # Zero-flash pre-paint shield, skeleton overlay, slim open bar, right-rail rules
+│   ├── content.css      # Zero-flash pre-paint shield, GPU skeleton overlay, slim open bar, right-rail rules
 │   ├── gate.ts          # Non-destructive Skeleton Overlay / Open Bar gate controller
-│   ├── index.ts         # ContentEngine orchestrating routes, MutationObserver, and theme sync
+│   ├── index.ts         # ContentEngine orchestrating routes, filtered MutationObserver, theme & locale sync
+│   ├── linkedin-dom-terms.ts # Localized LinkedIn DOM heuristics across all 36 languages
 │   ├── placeholder.ts   # Compact Full Block banner card
 │   ├── right-rail.ts    # News, Puzzles, and Recommendations classifier & splitter
 │   ├── selectors.ts     # Desktop + Mobile LinkedIn feed/notification selectors & metadata extractors
@@ -34,8 +41,8 @@ src/
 ├── background/
 │   └── index.ts         # MV3 badge sync worker (BLK / GATE / OFF)
 └── popup/
-    ├── popup.html       # 3-way mode switch (Full Block / Per-post gate / Off), toggles & whitelist
-    ├── popup.css        # LinkedIn Light/Dark design tokens following OS theme
+    ├── popup.html       # 3-way mode switch, toggles, whitelist & 36-language selector
+    ├── popup.css        # LinkedIn Light/Dark design tokens following OS theme + RTL support
     └── index.ts
 ```
 

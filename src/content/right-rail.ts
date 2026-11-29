@@ -1,3 +1,6 @@
+import { SupportedLocale } from '../shared/i18n/locales';
+import { getDomMatchers } from './linkedin-dom-terms';
+
 export type RightRailKind = 'news' | 'puzzles' | 'recommendations' | 'news-and-puzzles';
 
 const RIGHT_RAIL_SELECTORS = [
@@ -23,16 +26,21 @@ const STANDALONE_PUZZLES_SELECTORS = [
   '[data-view-name*="puzzle"]',
 ].join(', ');
 
-function hasNewsHeading(el: HTMLElement): boolean {
-  const headings = Array.from(
-    el.querySelectorAll<HTMLElement>('h1, h2, h3, h4, [role="heading"]')
-  )
+function getHeadingsText(el: HTMLElement): string {
+  return Array.from(el.querySelectorAll<HTMLElement>('h1, h2, h3, h4, [role="heading"]'))
     .map((h) => h.textContent?.trim() || '')
     .join(' ');
-  return /linkedin news|trending now/i.test(headings);
 }
 
-function hasPuzzlesSignal(el: HTMLElement): boolean {
+function hasNewsHeadingText(headingsText: string, locale: SupportedLocale): boolean {
+  return getDomMatchers(locale).newsHeadingRe.test(headingsText);
+}
+
+function hasPuzzlesSignal(
+  el: HTMLElement,
+  headingsText: string,
+  locale: SupportedLocale
+): boolean {
   if (
     el.matches(PUZZLES_SELECTORS) ||
     Boolean(
@@ -43,31 +51,37 @@ function hasPuzzlesSignal(el: HTMLElement): boolean {
   ) {
     return true;
   }
-  const headings = Array.from(
-    el.querySelectorAll<HTMLElement>('h1, h2, h3, h4, [role="heading"]')
-  )
-    .map((h) => h.textContent?.trim() || '')
-    .join(' ');
-  return /today.?s puzzle|puzzles?|games/i.test(headings);
+  return getDomMatchers(locale).puzzlesHeadingRe.test(headingsText);
 }
 
-function isNewsModule(el: HTMLElement): boolean {
+function isNewsModule(
+  el: HTMLElement,
+  headingsText: string,
+  locale: SupportedLocale
+): boolean {
   return (
     el.id === 'feed-news-module' ||
     el.classList.contains('news-module') ||
     el.matches('[data-view-name*="news"]') ||
     Boolean(el.querySelector('#feed-news-module, .news-module, [data-view-name*="news"]')) ||
-    hasNewsHeading(el)
+    hasNewsHeadingText(headingsText, locale)
   );
 }
 
-function findDirectPuzzlesChild(card: HTMLElement): HTMLElement | null {
+function setAttrIfChanged(el: Element, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value);
+  }
+}
+
+function findDirectPuzzlesChild(card: HTMLElement, locale: SupportedLocale): HTMLElement | null {
+  const puzzlesRe = getDomMatchers(locale).puzzlesHeadingRe;
   const puzzleTarget =
     card.querySelector<HTMLElement>(
       `${PUZZLES_SELECTORS}, #games-entrypoints-module__title-today-puzzles, a[href*="/games"]`
     ) ??
     Array.from(card.querySelectorAll<HTMLElement>('h1, h2, h3, h4, [role="heading"]')).find((h) =>
-      /today.?s puzzle|puzzles?|games/i.test(h.textContent?.trim() || '')
+      puzzlesRe.test(h.textContent?.trim() || '')
     );
 
   if (!puzzleTarget) return null;
@@ -76,7 +90,9 @@ function findDirectPuzzlesChild(card: HTMLElement): HTMLElement | null {
   let container: HTMLElement = card;
   while (container.children.length === 1 && container.firstElementChild instanceof HTMLElement) {
     const onlyChild = container.firstElementChild;
-    if (onlyChild === puzzleTarget || !hasNewsHeading(onlyChild)) break;
+    if (onlyChild === puzzleTarget || !hasNewsHeadingText(getHeadingsText(onlyChild), locale)) {
+      break;
+    }
     container = onlyChild;
   }
 
@@ -85,20 +101,26 @@ function findDirectPuzzlesChild(card: HTMLElement): HTMLElement | null {
     current = current.parentElement;
   }
 
-  if (!current || current === card || hasNewsHeading(current)) {
+  if (!current || current === card || hasNewsHeadingText(getHeadingsText(current), locale)) {
     return null;
   }
   return current;
 }
 
-export function classifyRightRailModule(el: HTMLElement): RightRailKind | null {
+export function classifyRightRailModule(
+  el: HTMLElement,
+  precomputedHeadings?: string,
+  locale: SupportedLocale = 'en'
+): RightRailKind | null {
   if (el.getAttribute('data-sls-ui') === 'true') return null;
 
-  if (isNewsModule(el)) {
+  const headings = precomputedHeadings ?? getHeadingsText(el);
+
+  if (isNewsModule(el, headings, locale)) {
     return 'news';
   }
 
-  if (hasPuzzlesSignal(el)) {
+  if (hasPuzzlesSignal(el, headings, locale)) {
     return 'puzzles';
   }
 
@@ -115,58 +137,63 @@ export function classifyRightRailModule(el: HTMLElement): RightRailKind | null {
     return 'recommendations';
   }
 
-  const headings = Array.from(
-    el.querySelectorAll<HTMLElement>('h1, h2, h3, h4, [role="heading"]')
-  )
-    .map((h) => h.textContent?.trim() || '')
-    .join(' ');
-
-  if (/add to your feed|promoted/i.test(headings)) {
+  if (getDomMatchers(locale).recsHeadingRe.test(headings)) {
     return 'recommendations';
   }
 
   return null;
 }
 
-export function tagRightRailModules(root: ParentNode, isHomeFeed: boolean): void {
+export function tagRightRailModules(
+  root: ParentNode,
+  isHomeFeed: boolean,
+  locale: SupportedLocale = 'en'
+): void {
   const prevTagged = root.querySelectorAll<HTMLElement>('[data-sls-rail]');
   if (!isHomeFeed) {
     prevTagged.forEach((el) => el.removeAttribute('data-sls-rail'));
     return;
   }
 
+  const activeTagged = new Set<HTMLElement>();
   const rails = Array.from(root.querySelectorAll<HTMLElement>(RIGHT_RAIL_SELECTORS));
+
   for (const rail of rails) {
-    const children = Array.from(rail.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement
-    );
-    for (const child of children) {
+    for (const child of rail.children) {
+      if (!(child instanceof HTMLElement)) continue;
       if (child.getAttribute('data-sls-ui') === 'true') continue;
 
-      if (isNewsModule(child)) {
-        const puzzlesBlock = findDirectPuzzlesChild(child);
+      const headings = getHeadingsText(child);
+      if (isNewsModule(child, headings, locale)) {
+        const puzzlesBlock = findDirectPuzzlesChild(child, locale);
         if (puzzlesBlock && puzzlesBlock.parentElement) {
-          child.setAttribute('data-sls-rail', 'news-and-puzzles');
-          for (const sibling of Array.from(puzzlesBlock.parentElement.children)) {
+          setAttrIfChanged(child, 'data-sls-rail', 'news-and-puzzles');
+          activeTagged.add(child);
+          for (const sibling of puzzlesBlock.parentElement.children) {
             if (!(sibling instanceof HTMLElement)) continue;
-            if (sibling === puzzlesBlock) {
-              sibling.setAttribute('data-sls-rail', 'puzzles');
-            } else {
-              sibling.setAttribute('data-sls-rail', 'news');
-            }
+            setAttrIfChanged(sibling, 'data-sls-rail', sibling === puzzlesBlock ? 'puzzles' : 'news');
+            activeTagged.add(sibling);
           }
         } else {
-          child.setAttribute('data-sls-rail', 'news');
+          setAttrIfChanged(child, 'data-sls-rail', 'news');
+          activeTagged.add(child);
         }
         continue;
       }
 
-      const kind = classifyRightRailModule(child);
+      const kind = classifyRightRailModule(child, headings, locale);
       if (kind) {
-        child.setAttribute('data-sls-rail', kind);
+        setAttrIfChanged(child, 'data-sls-rail', kind);
+        activeTagged.add(child);
       }
     }
   }
+
+  prevTagged.forEach((el) => {
+    if (!activeTagged.has(el)) {
+      el.removeAttribute('data-sls-rail');
+    }
+  });
 }
 
 export function tagStandalonePuzzles(root: ParentNode, isGamesPage: boolean): void {
@@ -179,7 +206,7 @@ export function tagStandalonePuzzles(root: ParentNode, isGamesPage: boolean): vo
 
   root.querySelectorAll<HTMLElement>(STANDALONE_PUZZLES_SELECTORS).forEach((el) => {
     if (!el.closest('[data-sls-ui="true"]')) {
-      el.setAttribute('data-sls-puzzles-module', 'true');
+      setAttrIfChanged(el, 'data-sls-puzzles-module', 'true');
     }
   });
 }

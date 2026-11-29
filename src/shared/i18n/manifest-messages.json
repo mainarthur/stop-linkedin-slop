@@ -1,0 +1,146 @@
+{
+  "en": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Block or skeleton-gate the LinkedIn feed, news, puzzles, and ads while keeping messaging, jobs, and profiles working."
+  },
+  "ar": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "احجب موجز LinkedIn والأخبار والألغاز والإعلانات أو غطِّها بهيكل تفاعلي مع إبقاء الرسائل والوظائف والملفات الشخصية تعمل."
+  },
+  "bn": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "মেসেজিং, চাকরি ও প্রোফাইল চালু রেখে LinkedIn ফিড, সংবাদ, পাজল ও বিজ্ঞাপন ব্লক বা স্কেলেটন-গেট করুন।"
+  },
+  "zh-CN": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "屏蔽或使用骨架屏遮罩 LinkedIn 动态、新闻、益智游戏和广告，同时保持私信、职位和个人资料正常使用。"
+  },
+  "zh-TW": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "封鎖或使用骨架遮罩 LinkedIn 動態、新聞、益智遊戲與廣告，同時維持訊息、職缺與個人檔案正常運作。"
+  },
+  "cs": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blokujte nebo zakryjte feed, zprávy, hlavolamy a reklamy na LinkedIn při zachování zpráv, práce a profilů."
+  },
+  "da": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Bloker eller dæk LinkedIn-feed, nyheder, spil og annoncer med skeletkort, mens beskeder, job og profiler stadig virker."
+  },
+  "nl": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blokkeer of bedek de LinkedIn-feed, nieuws, puzzels en advertenties terwijl berichten, vacatures en profielen blijven werken."
+  },
+  "fi": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Estä tai peitä LinkedIn-syöte, uutiset, pulmat ja mainokset säilyttäen viestit, työpaikat ja profiilit toimivina."
+  },
+  "fr": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Bloquez ou masquez le fil LinkedIn, les actualités, jeux et publicités tout en gardant messages, emplois et profils actifs."
+  },
+  "de": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blockiert oder verdeckt LinkedIn-Feed, News, Rätsel und Werbung – Nachrichten, Jobs und Profile bleiben aktiv."
+  },
+  "el": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Αποκλείστε ή καλύψτε ροή, ειδήσεις, παζλ και διαφημίσεις του LinkedIn, κρατώντας ενεργά μηνύματα, εργασίες και προφίλ."
+  },
+  "he": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "חסום או הסתר את הפיד, החדשות, החידות והמודעות ב-LinkedIn תוך שמירה על הודעות, משרות ופרופילים פעילים."
+  },
+  "hi": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "मैसेजिंग, जॉब्स और प्रोफ़ाइल चालू रखते हुए LinkedIn फ़ीड, समाचार, पहेलियाँ और विज्ञापन ब्लॉक या गेट करें।"
+  },
+  "hu": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blokkolja vagy takarja le a LinkedIn hírfolyamot, híreket, rejtvényeket és hirdetéseket, az üzenetek és profilok megtartásával."
+  },
+  "id": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blokir atau tutupi feed LinkedIn, berita, teka-teki, dan iklan sambil menjaga pesan, lowongan, dan profil tetap berfungsi."
+  },
+  "it": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blocca o copri il feed LinkedIn, notizie, giochi e annunci mantenendo attivi messaggi, offerte di lavoro e profili."
+  },
+  "ja": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "メッセージ・求人・プロフィールを維持したまま、LinkedInのフィード、ニュース、パズル、広告をブロックまたはゲート表示します。"
+  },
+  "ko": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "메시지, 채용 공고, 프로필은 유지하면서 LinkedIn 피드, 뉴스, 퍼즐 및 광고를 차단하거나 가립니다."
+  },
+  "ms": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Sekat atau tutup suapan LinkedIn, berita, teka-teki dan iklan sambil mengekalkan mesej, kerja dan profil berfungsi."
+  },
+  "mr": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "मेसेजिंग, नोकऱ्या आणि प्रोफाइल सुरू ठेवून LinkedIn फीड, बातम्या, कोडी आणि जाहिराती ब्लॉक किंवा गेट करा."
+  },
+  "no": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blokker eller dekk til LinkedIn-strøm, nyheter, spill og annonser mens meldinger, jobber og profiler fortsatt virker."
+  },
+  "fa": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "فید لینکدین، اخبار، معماها و تبلیغات را مسدود یا پوشش دهید و هم‌زمان پیام‌ها، مشاغل و پروفایل‌ها را فعال نگه دارید."
+  },
+  "pl": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blokuj lub zasłaniaj kanał LinkedIn, wiadomości, łamigłówki i reklamy, zachowując działanie czatu, ofert pracy i profili."
+  },
+  "pt": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Bloqueie ou oculte o feed do LinkedIn, notícias, jogos e anúncios mantendo mensagens, vagas e perfis funcionando."
+  },
+  "pa": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "ਮੈਸੇਜਿੰਗ, ਨੌਕਰੀਆਂ ਅਤੇ ਪ੍ਰੋਫਾਈਲਾਂ ਨੂੰ ਚਾਲੂ ਰੱਖਦੇ ਹੋਏ LinkedIn ਫੀਡ, ਖ਼ਬਰਾਂ, ਪਹੇਲੀਆਂ ਅਤੇ ਇਸ਼ਤਿਹਾਰ ਬਲਾਕ ਜਾਂ ਗੇਟ ਕਰੋ।"
+  },
+  "ro": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blochează sau acoperă fluxul LinkedIn, știrile, jocurile și reclamele păstrând mesajele, joburile și profilurile funcționale."
+  },
+  "ru": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Блокируйте или скрывайте ленту LinkedIn, новости, головоломки и рекламу, сохраняя работу сообщений, вакансий и профилей."
+  },
+  "es": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Bloquea o cubre el feed de LinkedIn, noticias, juegos y anuncios manteniendo activos mensajes, empleos y perfiles."
+  },
+  "sv": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Blockera eller dölj LinkedIn-flöde, nyheter, pussel och annonser medan meddelanden, jobb och profiler fungerar."
+  },
+  "tl": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "I-block o takpan ang LinkedIn feed, balita, puzzle, at ad habang pinananatiling gumagana ang mensahe, trabaho, at profile."
+  },
+  "te": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "మెసేజింగ్, ఉద్యోగాలు మరియు ప్రొఫైల్స్ పనిచేస్తూనే LinkedIn ఫీడ్, వార్తలు, పజిల్స్ మరియు ప్రకటనలను బ్లాక్ లేదా గేట్ చేయండి."
+  },
+  "th": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "บล็อกหรือปิดบังฟีด LinkedIn ข่าว ปริศนา และโฆษณา โดยที่ข้อความ งาน และโปรไฟล์ยังคงใช้งานได้ตามปกติ"
+  },
+  "tr": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Mesajlaşma, iş ilanları ve profilleri koruyarak LinkedIn akışını, haberleri, bulmacaları ve reklamları engelleyin veya gizleyin."
+  },
+  "uk": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Блокуйте або приховуйте стрічку LinkedIn, новини, головоломки й рекламу, зберігаючи повідомлення, вакансії та профілі."
+  },
+  "vi": {
+    "extName": "Stop LinkedIn Slop",
+    "extDescription": "Chặn hoặc che bảng tin LinkedIn, tin tức, trò chơi và quảng cáo trong khi vẫn giữ tin nhắn, việc làm và hồ sơ hoạt động."
+  }
+}

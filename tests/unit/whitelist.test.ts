@@ -41,6 +41,9 @@ describe('author whitelist helpers', () => {
       kind: 'name',
     });
     expect(parseWhitelistInput('   ')).toBeNull();
+    expect(parseWhitelistInput('https://example.com/in/jane-doe')).toBeNull();
+    expect(parseWhitelistInput('https://www.linkedin.com/feed/')).toBeNull();
+    expect(parseWhitelistInput('www.linkedin.com/jobs/')).toBeNull();
   });
 
   it('matches slug or display name while blocking display-name spoofing on Promoted ads', () => {

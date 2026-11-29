@@ -158,7 +158,7 @@ async function launchWithExtension(): Promise<{
   extensionId: string;
 }> {
   const context = await chromium.launchPersistentContext('', {
-    executablePath: '/usr/bin/google-chrome',
+    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
     headless: true,
     ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--enable-unsafe-extension-debugging'],

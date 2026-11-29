@@ -47,6 +47,9 @@ function writeManifests() {
           required: ['none'],
         },
       },
+      gecko_android: {
+        strict_min_version: '121.0',
+      },
     },
   };
 

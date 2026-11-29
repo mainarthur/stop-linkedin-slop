@@ -26,6 +26,7 @@ describe('built Chrome & Firefox pure-CSS MV3 manifests', () => {
     expect(firefoxManifest.declarative_net_request).toBeUndefined();
     expect(firefoxManifest.browser_specific_settings.gecko.id).toBeTruthy();
     expect(firefoxManifest.browser_specific_settings.gecko.strict_min_version).toBe('121.0');
+    expect(firefoxManifest.browser_specific_settings.gecko_android.strict_min_version).toBe('121.0');
 
     for (const target of ['chrome', 'firefox']) {
       for (const size of [16, 32, 48, 128]) {

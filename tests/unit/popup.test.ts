@@ -9,6 +9,10 @@ const popupHtml = fs.readFileSync(
   'utf8'
 );
 
+function checkbox(id: string): HTMLInputElement {
+  return document.getElementById(id) as HTMLInputElement;
+}
+
 describe('PopupController', () => {
   let store: Record<string, unknown>;
 
@@ -32,46 +36,70 @@ describe('PopupController', () => {
     };
   });
 
-  it('renders defaults, switches to per-post gate, toggles options, and manages name/slug whitelist', async () => {
+  it('disables mode-irrelevant settings per mode while preserving saved values', async () => {
     const controller = new PopupController(document);
     await controller.init();
 
+    const wlInput = document.getElementById('whitelist-input') as HTMLInputElement;
+    const wlSubmit = document.querySelector(
+      '#whitelist-form button[type="submit"]'
+    ) as HTMLButtonElement;
+
+    // 1. Default Full Block mode
     expect(document.getElementById('mode-pill')?.textContent).toBe('Full Block');
-    expect((document.getElementById('opt-gate-notifs-per-post') as HTMLInputElement).checked).toBe(
+    expect(checkbox('opt-gate-notifs-full').disabled).toBe(false);
+    expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(true);
+    expect(checkbox('opt-hide-authors').disabled).toBe(true);
+    expect(checkbox('opt-hide-news').disabled).toBe(false);
+    expect(checkbox('opt-hide-recs').disabled).toBe(false);
+    expect(checkbox('opt-hide-puzzles').disabled).toBe(false);
+    expect(wlInput.disabled).toBe(true);
+    expect(wlSubmit.disabled).toBe(true);
+    expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
       true
     );
-    expect((document.getElementById('opt-hide-puzzles') as HTMLInputElement).checked).toBe(true);
 
-    // Switch to Per-post gate
+    // Enabling Full Block notification gating unlocks Hide author names
+    checkbox('opt-gate-notifs-full').checked = true;
+    checkbox('opt-gate-notifs-full').dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(checkbox('opt-hide-authors').disabled).toBe(false);
+
+    // 2. Switch to Per-post gate
     const gateBtn = document.querySelector('.seg-btn[data-mode="per-post"]') as HTMLButtonElement;
     gateBtn.click();
     await new Promise((r) => setTimeout(r, 10));
 
     expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post gate');
     expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
+    expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(false);
+    expect(checkbox('opt-gate-notifs-full').disabled).toBe(true);
+    expect(checkbox('opt-hide-authors').disabled).toBe(false);
+    expect(wlInput.disabled).toBe(false);
+    expect(wlSubmit.disabled).toBe(false);
+    expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
+      false
+    );
 
-    // Toggle Hide author names on & Hide Puzzles off
-    const hideAuthors = document.getElementById('opt-hide-authors') as HTMLInputElement;
-    hideAuthors.checked = true;
-    hideAuthors.dispatchEvent(new Event('change'));
+    // Toggle Hide author names on & Hide Puzzles off sequentially
+    checkbox('opt-hide-authors').checked = true;
+    checkbox('opt-hide-authors').dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 10));
 
-    const hidePuzzles = document.getElementById('opt-hide-puzzles') as HTMLInputElement;
-    hidePuzzles.checked = false;
-    hidePuzzles.dispatchEvent(new Event('change'));
+    checkbox('opt-hide-puzzles').checked = false;
+    checkbox('opt-hide-puzzles').dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 10));
 
     expect((store[STORAGE_KEY] as { hideAuthorNames: boolean }).hideAuthorNames).toBe(true);
     expect((store[STORAGE_KEY] as { hidePuzzles: boolean }).hidePuzzles).toBe(false);
 
     // Add both display name and LinkedIn URL to whitelist
-    const input = document.getElementById('whitelist-input') as HTMLInputElement;
     const form = document.getElementById('whitelist-form') as HTMLFormElement;
-    input.value = 'Ada Lovelace';
+    wlInput.value = 'Ada Lovelace';
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await new Promise((r) => setTimeout(r, 10));
 
-    input.value = 'https://www.linkedin.com/in/linus-torvalds/';
+    wlInput.value = 'https://www.linkedin.com/in/linus-torvalds/';
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await new Promise((r) => setTimeout(r, 10));
 
@@ -79,11 +107,36 @@ describe('PopupController', () => {
       (el) => el.textContent
     );
     expect(chips).toEqual(['Ada Lovelace', 'in/linus-torvalds']);
+    expect((document.querySelector('.wl-chip-remove') as HTMLButtonElement).disabled).toBe(false);
 
-    // Remove first whitelist entry
+    // 3. Switch to Off mode -> disables all sections & inputs while preserving saved settings
+    (document.querySelector('.seg-btn[data-mode="off"]') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(document.getElementById('section-gate')?.classList.contains('is-disabled')).toBe(true);
+    expect(document.getElementById('section-rail')?.classList.contains('is-disabled')).toBe(true);
+    expect(document.getElementById('section-puzzles')?.classList.contains('is-disabled')).toBe(true);
+    expect(document.getElementById('section-whitelist')?.classList.contains('is-disabled')).toBe(
+      true
+    );
+    expect(checkbox('opt-gate-notifs-per-post').disabled).toBe(true);
+    expect(checkbox('opt-gate-notifs-full').disabled).toBe(true);
+    expect(checkbox('opt-hide-authors').disabled).toBe(true);
+    expect(checkbox('opt-hide-news').disabled).toBe(true);
+    expect(checkbox('opt-hide-recs').disabled).toBe(true);
+    expect(checkbox('opt-hide-puzzles').disabled).toBe(true);
+    expect(wlInput.disabled).toBe(true);
+    expect(wlSubmit.disabled).toBe(true);
+    expect((document.querySelector('.wl-chip-remove') as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelectorAll('.wl-chip')).toHaveLength(2);
+    expect(checkbox('opt-hide-authors').checked).toBe(true);
+
+    // Switch back to Per-post gate and remove first whitelist entry
+    gateBtn.click();
+    await new Promise((r) => setTimeout(r, 10));
     (document.querySelector('.wl-chip-remove') as HTMLButtonElement).click();
     await new Promise((r) => setTimeout(r, 10));
-    expect(document.querySelectorAll('.wl-chip').length).toBe(1);
+    expect(document.querySelectorAll('.wl-chip')).toHaveLength(1);
 
     controller.destroy();
   });

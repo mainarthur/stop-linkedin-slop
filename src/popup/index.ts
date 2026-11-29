@@ -72,7 +72,7 @@ export class PopupController {
 
     form?.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!input) return;
+      if (this.settings.mode !== 'per-post' || !input) return;
       const entry = parseWhitelistInput(input.value);
       if (!entry) {
         if (errorEl) {
@@ -127,20 +127,70 @@ export class PopupController {
       btn.setAttribute('aria-checked', checked ? 'true' : 'false');
     });
 
-    this.setCheckbox('opt-gate-notifs-per-post', this.settings.gateNotificationsInPerPost);
-    this.setCheckbox('opt-gate-notifs-full', this.settings.gateNotificationsInFullBlock);
-    this.setCheckbox('opt-hide-authors', this.settings.hideAuthorNames);
-    this.setCheckbox('opt-hide-news', this.settings.hideNews);
-    this.setCheckbox('opt-hide-puzzles', this.settings.hidePuzzles);
-    this.setCheckbox('opt-hide-recs', this.settings.hideSidebarRecommendations);
+    const isOff = this.settings.mode === 'off';
+    const isFullBlock = this.settings.mode === 'full-block';
+    const isPerPost = this.settings.mode === 'per-post';
+    const hideAuthorsEnabled =
+      isPerPost || (isFullBlock && this.settings.gateNotificationsInFullBlock);
+
+    this.setSectionDisabled('section-gate', isOff);
+    this.setSectionDisabled('section-rail', isOff);
+    this.setSectionDisabled('section-puzzles', isOff);
+    this.setSectionDisabled('section-whitelist', !isPerPost);
+
+    this.setCheckbox(
+      'opt-gate-notifs-per-post',
+      this.settings.gateNotificationsInPerPost,
+      !isPerPost
+    );
+    this.setCheckbox(
+      'opt-gate-notifs-full',
+      this.settings.gateNotificationsInFullBlock,
+      !isFullBlock
+    );
+    this.setCheckbox('opt-hide-authors', this.settings.hideAuthorNames, !hideAuthorsEnabled);
+    this.setCheckbox('opt-hide-news', this.settings.hideNews, isOff);
+    this.setCheckbox('opt-hide-puzzles', this.settings.hidePuzzles, isOff);
+    this.setCheckbox('opt-hide-recs', this.settings.hideSidebarRecommendations, isOff);
+
+    const wlInput = this.doc.getElementById('whitelist-input') as HTMLInputElement | null;
+    if (wlInput) {
+      wlInput.disabled = !isPerPost;
+    }
+    const wlSubmit = this.doc.querySelector<HTMLButtonElement>(
+      '#whitelist-form button[type="submit"]'
+    );
+    if (wlSubmit) {
+      wlSubmit.disabled = !isPerPost;
+    }
 
     this.renderWhitelist();
   }
 
-  private setCheckbox(id: string, checked: boolean): void {
+  private setSectionDisabled(id: string, disabled: boolean): void {
+    const section = this.doc.getElementById(id);
+    if (!section) return;
+    section.classList.toggle('is-disabled', disabled);
+    if (disabled) {
+      section.setAttribute('aria-disabled', 'true');
+    } else {
+      section.removeAttribute('aria-disabled');
+    }
+  }
+
+  private setCheckbox(id: string, checked: boolean, disabled: boolean): void {
     const el = this.doc.getElementById(id) as HTMLInputElement | null;
-    if (el) {
-      el.checked = checked;
+    if (!el) return;
+    el.checked = checked;
+    el.disabled = disabled;
+    const row = el.closest('.toggle-row');
+    if (row) {
+      row.classList.toggle('is-disabled', disabled);
+      if (disabled) {
+        row.setAttribute('aria-disabled', 'true');
+      } else {
+        row.removeAttribute('aria-disabled');
+      }
     }
   }
 
@@ -151,6 +201,7 @@ export class PopupController {
 
     listEl.replaceChildren();
     const items = this.settings.whitelist;
+    const isPerPost = this.settings.mode === 'per-post';
 
     if (emptyEl) {
       emptyEl.style.display = items.length === 0 ? 'block' : 'none';
@@ -168,9 +219,11 @@ export class PopupController {
       const removeBtn = this.doc.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'wl-chip-remove';
+      removeBtn.disabled = !isPerPost;
       removeBtn.setAttribute('aria-label', `Remove ${entry.label}`);
       removeBtn.textContent = '×';
       removeBtn.addEventListener('click', () => {
+        if (this.settings.mode !== 'per-post') return;
         const nextList = this.settings.whitelist.filter((w) => w.id !== entry.id);
         void this.update({ whitelist: nextList });
       });

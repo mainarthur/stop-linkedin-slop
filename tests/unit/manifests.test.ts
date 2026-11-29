@@ -23,7 +23,7 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     ];
 
     expect(chromeManifest.manifest_version).toBe(3);
-    expect(chromeManifest.version).toBe('1.1.1');
+    expect(chromeManifest.version).toBe('1.1.2');
     expect(chromeManifest.background).toEqual({ service_worker: 'background.js' });
     expect(chromeManifest.permissions).toEqual(['storage']);
     expect(chromeManifest.host_permissions).toEqual(['https://*.linkedin.com/*']);
@@ -31,7 +31,7 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     expect(chromeManifest.declarative_net_request).toBeUndefined();
 
     expect(firefoxManifest.manifest_version).toBe(3);
-    expect(firefoxManifest.version).toBe('1.1.1');
+    expect(firefoxManifest.version).toBe('1.1.2');
     expect(firefoxManifest.background).toEqual({ scripts: ['background.js'] });
     expect(firefoxManifest.permissions).toEqual(['storage']);
     expect(firefoxManifest.host_permissions).toEqual(['https://*.linkedin.com/*']);

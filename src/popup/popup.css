@@ -246,7 +246,7 @@ code {
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.add-btn:hover {
+.add-btn:not(:disabled):hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
@@ -289,8 +289,24 @@ code {
   cursor: pointer;
 }
 
-.wl-chip-remove:hover {
+.wl-chip-remove:not(:disabled):hover {
   color: var(--text);
+}
+
+.section.is-disabled {
+  opacity: 0.48;
+}
+
+.section:not(.is-disabled) .toggle-row.is-disabled {
+  opacity: 0.48;
+}
+
+.toggle-row.is-disabled,
+.toggle-row input[type="checkbox"]:disabled,
+.whitelist-form input:disabled,
+.add-btn:disabled,
+.wl-chip-remove:disabled {
+  cursor: not-allowed;
 }
 
 .error-text {

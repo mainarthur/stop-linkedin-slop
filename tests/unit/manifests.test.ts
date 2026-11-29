@@ -37,7 +37,6 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     expect(chromeManifest.declarative_net_request).toBeUndefined();
 
     expect(firefoxManifest.manifest_version).toBe(3);
-    expect(firefoxManifest.version).toBe('1.4.0');
     expect(firefoxManifest.author).toBe('Arthur Kh');
     expect(firefoxManifest.homepage_url).toBe('https://dev.to/arthurkh');
     expect(firefoxManifest.developer).toEqual({

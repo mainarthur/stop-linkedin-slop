@@ -1,7 +1,7 @@
 ---
 tags: [log, prompts]
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 category: log
 status: active
 ---
@@ -26,3 +26,8 @@ status: active
 - **Prompt Summary:** Make "Hide Puzzles & Games" a separate independent option that works even when Puzzles is nested inside `#feed-news-module`.
 - **Changes Made:** Updated `src/content/right-rail.ts` to split combined News + Puzzles cards into `news-and-puzzles`, `news`, and `puzzles` attributes and tag standalone puzzle widgets (`tagStandalonePuzzles`), updated `src/content/index.ts` and `src/content/content.css` so News and Puzzles hide independently while `/games/` routes stay playable, moved `#opt-hide-puzzles` to a dedicated **Puzzles & Games** section in `src/popup/popup.html`, and added unit + E2E tests for nested and independent toggling.
 - **Outcome / Verification:** Verified via `npm run verify`.
+
+## 2026-11-29 — Migrate to Strict 100% Pure CSS User Stylesheets (ADR-005)
+- **Prompt Summary:** Make hiding 100% pure CSS to avoid breaking Terms of Usage (no DNR network blocking, no content scripts, no DOM scraping/injection).
+- **Changes Made:** Executed `/adr-review`, created `ADR-005` superseding `ADR-002`–`ADR-004`, implemented `src/shared/css-builder.ts`, migrated `src/background/index.ts` to `scripting.insertCSS` / `removeCSS` (`origin: 'USER'`), updated `src/manifest.base.json` & `scripts/build.mjs` (`storage` + `scripting` only), updated popup to `Full Block / Whitelist only / Off` with CSS-safe slug validation, and rewrote unit + E2E tests.
+- **Outcome / Verification:** Code, tests, and memdoc vault updated in `/home/master/stop-linkedin-slop`; awaiting local cleanup & `npm run verify`.

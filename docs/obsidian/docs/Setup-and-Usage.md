@@ -1,7 +1,7 @@
 ---
 tags: [setup, usage, documentation]
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 category: documentation
 status: active
 ---
@@ -27,7 +27,7 @@ npm run verify
 
 The build produces two self-contained MV3 packages:
 - `dist/chrome/` — Chrome Manifest V3 (`background.service_worker`)
-- `dist/firefox/` — Firefox Manifest V3 (`background.scripts` + `browser_specific_settings.gecko`)
+- `dist/firefox/` — Firefox Manifest V3 (`background.scripts` + `browser_specific_settings.gecko` `strict_min_version: "121.0"`)
 
 ## Loading Unpacked Locally
 
@@ -42,8 +42,9 @@ The build produces two self-contained MV3 packages:
 3. Select `dist/firefox/manifest.json`
 
 ## Modes & Controls
-- **Full Block (default)**: Hides the `/feed/` stream immediately, displays a calm placeholder card below *Start a post*, hides right-rail distractions, and blocks `voyagerFeedDashMainFeed` requests.
-- **Per-post gate**: Collapses individual posts on `/feed/` and cards on `/notifications/` behind an **Open** button. Supports an **Author Whitelist** (via popup or 1-click `+ Whitelist` button on posts) and a toggle to hide author names on collapsed bars.
-- **Off**: Pauses all DOM hiding, gating, and network blocking.
+- **Full Block (default)**: Hides all `/feed/` posts via pure CSS `USER` stylesheet while keeping *"Start a post"*, search, messaging, notifications, jobs, profiles, and direct post URLs working.
+- **Whitelist only**: Hides every `/feed/` post except those matching a whitelisted canonical LinkedIn profile/company/school slug (`in/<slug>`, `company/<slug>`, `school/<slug>`).
+- **Off**: Removes all injected stylesheets.
+- **Right-rail & Puzzles toggles**: Independently hide **LinkedIn News**, **"Add to your feed" & Sidebar Ads**, and **Puzzles & Games** (direct `/games/` pages stay playable).
 
 See [[docs/Architecture|Architecture Overview]] for implementation details.

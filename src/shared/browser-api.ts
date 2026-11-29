@@ -3,18 +3,51 @@ export type StorageChangeListener = (
   areaName: string
 ) => void;
 
+export interface TabInfoLike {
+  id?: number;
+  url?: string;
+}
+
+export interface TabChangeInfoLike {
+  status?: string;
+  url?: string;
+}
+
 interface BrowserLike {
   storage?: {
     sync?: chrome.storage.SyncStorageArea;
     local?: chrome.storage.LocalStorageArea;
+    session?: {
+      get: (key: string) => Promise<Record<string, unknown>>;
+      set: (items: Record<string, unknown>) => Promise<void>;
+    };
     onChanged?: {
       addListener: (cb: StorageChangeListener) => void;
       removeListener: (cb: StorageChangeListener) => void;
     };
   };
-  declarativeNetRequest?: {
-    updateEnabledRulesets: (options: chrome.declarativeNetRequest.UpdateRulesetOptions) => Promise<void>;
-    getEnabledRulesets: () => Promise<string[]>;
+  scripting?: {
+    insertCSS: (injection: {
+      target: { tabId: number };
+      css: string;
+      origin?: 'USER' | 'AUTHOR';
+    }) => Promise<void>;
+    removeCSS: (injection: {
+      target: { tabId: number };
+      css: string;
+      origin?: 'USER' | 'AUTHOR';
+    }) => Promise<void>;
+  };
+  tabs?: {
+    query: (queryInfo: { url?: string | string[] }) => Promise<TabInfoLike[]>;
+    onUpdated?: {
+      addListener: (
+        cb: (tabId: number, changeInfo: TabChangeInfoLike, tab: TabInfoLike) => void
+      ) => void;
+    };
+    onRemoved?: {
+      addListener: (cb: (tabId: number) => void) => void;
+    };
   };
   action?: {
     setBadgeText: (details: chrome.action.BadgeTextDetails) => Promise<void>;
@@ -27,6 +60,8 @@ interface BrowserLike {
     onStartup?: { addListener: (cb: () => void) => void };
   };
 }
+
+const sessionMemoryFallback = new Map<string, unknown>();
 
 function getWebExtApi(): BrowserLike | null {
   const g = globalThis as unknown as { browser?: BrowserLike; chrome?: BrowserLike };
@@ -78,14 +113,39 @@ export async function storageSet(key: string, value: unknown): Promise<void> {
     }
   }
 
-  if (api.storage.local) {
+  if (api.storage.local && !wroteSync) {
     try {
-      // Keep local storage mirrored as fallback if sync is disabled or read from another context.
-      if (!wroteSync) {
-        await api.storage.local.set(payload);
-      }
+      await api.storage.local.set(payload);
     } catch {
       // Ignore storage write errors in restricted contexts.
+    }
+  }
+}
+
+export async function storageSessionGet<T = unknown>(key: string): Promise<T | undefined> {
+  const api = getWebExtApi();
+  if (api?.storage?.session) {
+    try {
+      const result = await api.storage.session.get(key);
+      if (result && key in result) {
+        return result[key] as T;
+      }
+      return undefined;
+    } catch {
+      // Fall back to in-memory map.
+    }
+  }
+  return sessionMemoryFallback.get(key) as T | undefined;
+}
+
+export async function storageSessionSet(key: string, value: unknown): Promise<void> {
+  sessionMemoryFallback.set(key, value);
+  const api = getWebExtApi();
+  if (api?.storage?.session) {
+    try {
+      await api.storage.session.set({ [key]: value });
+    } catch {
+      // In-memory fallback already updated.
     }
   }
 }
@@ -104,16 +164,50 @@ export function onStorageChanged(listener: StorageChangeListener): () => void {
   return () => event.removeListener(wrapped);
 }
 
-export async function updateEnabledRulesets(options: {
-  enableRulesetIds?: string[];
-  disableRulesetIds?: string[];
-}): Promise<void> {
+export async function insertUserCss(tabId: number, css: string): Promise<void> {
   const api = getWebExtApi();
-  if (!api?.declarativeNetRequest?.updateEnabledRulesets) return;
-  await api.declarativeNetRequest.updateEnabledRulesets(options);
+  if (!api?.scripting?.insertCSS || !css) return;
+  await api.scripting.insertCSS({
+    target: { tabId },
+    css,
+    origin: 'USER',
+  });
 }
 
-export async function setBadge(text: string, backgroundColor: string, textColor = '#ffffff'): Promise<void> {
+export async function removeUserCss(tabId: number, css: string): Promise<void> {
+  const api = getWebExtApi();
+  if (!api?.scripting?.removeCSS || !css) return;
+  await api.scripting.removeCSS({
+    target: { tabId },
+    css,
+    origin: 'USER',
+  });
+}
+
+export async function queryLinkedInTabs(): Promise<TabInfoLike[]> {
+  const api = getWebExtApi();
+  if (!api?.tabs?.query) return [];
+  try {
+    return await api.tabs.query({ url: 'https://*.linkedin.com/*' });
+  } catch {
+    return [];
+  }
+}
+
+export function registerTabListeners(
+  onUpdated: (tabId: number, changeInfo: TabChangeInfoLike, tab: TabInfoLike) => void,
+  onRemoved: (tabId: number) => void
+): void {
+  const api = getWebExtApi();
+  api?.tabs?.onUpdated?.addListener(onUpdated);
+  api?.tabs?.onRemoved?.addListener(onRemoved);
+}
+
+export async function setBadge(
+  text: string,
+  backgroundColor: string,
+  textColor = '#ffffff'
+): Promise<void> {
   const api = getWebExtApi();
   if (!api?.action) return;
   try {

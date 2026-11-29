@@ -1,13 +1,14 @@
 ---
 tags: [adr, blocking, network]
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 category: adr
-status: Accepted
+status: Superseded
+superseded_by: "[[docs/decisions/ADR-005-strict-pure-css-user-stylesheet]]"
 ---
 # ADR-002: Layered Zero-Flash CSS + Surgical DNR Blocking
 
-- **Status:** Accepted
+- **Status:** Superseded by [[docs/decisions/ADR-005-strict-pure-css-user-stylesheet|ADR-005]]
 - **Date:** 2026-11-28
 
 ## Context

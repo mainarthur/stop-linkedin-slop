@@ -24,13 +24,15 @@ describe('classifyRoute', () => {
     ).toBe('other');
   });
 
-  it('treats /notifications routes as notifications', () => {
+  it('treats /notifications and /games routes distinctly', () => {
     expect(classifyRoute(new URL('https://www.linkedin.com/notifications/'))).toBe(
       'notifications'
     );
     expect(classifyRoute(new URL('https://www.linkedin.com/notifications/all/'))).toBe(
       'notifications'
     );
+    expect(classifyRoute(new URL('https://www.linkedin.com/games/'))).toBe('games');
+    expect(classifyRoute(new URL('https://www.linkedin.com/games/queens/'))).toBe('games');
   });
 
   it('treats single posts, messaging, jobs, profiles, company pages, and search as other', () => {

@@ -2,36 +2,13 @@
   "manifest_version": 3,
   "name": "Stop LI Slop",
   "version": "1.0.0",
-  "description": "Block the LinkedIn home feed or gate individual posts and notifications behind an Open button while keeping all other LinkedIn features working.",
+  "description": "Pure-CSS LinkedIn feed blocker for Chrome and Firefox. Zero page scripts or network interception — hides the feed, news, puzzles, and ads via User Stylesheets.",
   "permissions": [
     "storage",
-    "declarativeNetRequest"
+    "scripting"
   ],
   "host_permissions": [
     "https://*.linkedin.com/*"
-  ],
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "feed_block_rules",
-        "enabled": true,
-        "path": "rules/feed-block-rules.json"
-      }
-    ]
-  },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://*.linkedin.com/*"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "css": [
-        "content.css"
-      ],
-      "run_at": "document_start"
-    }
   ],
   "action": {
     "default_popup": "popup.html",

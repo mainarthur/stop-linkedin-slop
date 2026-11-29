@@ -3,15 +3,22 @@ import {
   ExtensionSettings,
   loadSettings,
   saveSettings,
-  shouldBlockNetwork,
   subscribeSettings,
 } from '../shared/settings';
 import { parseWhitelistInput } from '../shared/whitelist';
 
 const MODE_LABELS: Record<BlockingMode, string> = {
   'full-block': 'Full Block',
-  'per-post': 'Per-post gate',
+  'whitelist-only': 'Whitelist only',
   off: 'Off',
+};
+
+const MODE_HINTS: Record<BlockingMode, string> = {
+  'full-block':
+    'Hides all home feed posts via CSS while keeping search, messaging, notifications, jobs, and profiles working.',
+  'whitelist-only':
+    'Hides every home feed post except authors matching your slug whitelist below.',
+  off: 'All Stop LI Slop stylesheets are paused.',
 };
 
 export class PopupController {
@@ -45,21 +52,37 @@ export class PopupController {
       });
     });
 
-    this.bindCheckbox('opt-gate-notifs-per-post', 'gateNotificationsInPerPost');
-    this.bindCheckbox('opt-gate-notifs-full-block', 'gateNotificationsInFullBlock');
-    this.bindCheckbox('opt-hide-authors', 'hideAuthorNames');
     this.bindCheckbox('opt-hide-news', 'hideNews');
     this.bindCheckbox('opt-hide-puzzles', 'hidePuzzles');
     this.bindCheckbox('opt-hide-recs', 'hideSidebarRecommendations');
-    this.bindCheckbox('opt-network-blocking', 'networkBlocking');
 
     const form = this.doc.getElementById('whitelist-form') as HTMLFormElement | null;
     const input = this.doc.getElementById('whitelist-input') as HTMLInputElement | null;
+    const errorEl = this.doc.getElementById('whitelist-error');
+
+    input?.addEventListener('input', () => {
+      if (errorEl) {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
+    });
+
     form?.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!input) return;
       const entry = parseWhitelistInput(input.value);
-      if (!entry) return;
+      if (!entry) {
+        if (errorEl) {
+          errorEl.textContent =
+            'Enter a LinkedIn profile/company URL or slug (e.g. in/jane-doe or company/acme).';
+          errorEl.hidden = false;
+        }
+        return;
+      }
+      if (errorEl) {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
       const nextList = [
         ...this.settings.whitelist.filter((w) => w.id !== entry.id),
         entry,
@@ -90,30 +113,20 @@ export class PopupController {
       pill.textContent = MODE_LABELS[this.settings.mode];
     }
 
+    const hint = this.doc.getElementById('mode-hint');
+    if (hint) {
+      hint.textContent = MODE_HINTS[this.settings.mode];
+    }
+
     const modeButtons = this.doc.querySelectorAll<HTMLButtonElement>('.seg-btn[data-mode]');
     modeButtons.forEach((btn) => {
       const checked = btn.dataset.mode === this.settings.mode;
       btn.setAttribute('aria-checked', checked ? 'true' : 'false');
     });
 
-    this.setCheckbox('opt-gate-notifs-per-post', this.settings.gateNotificationsInPerPost);
-    this.setCheckbox('opt-gate-notifs-full-block', this.settings.gateNotificationsInFullBlock);
-    this.setCheckbox('opt-hide-authors', this.settings.hideAuthorNames);
     this.setCheckbox('opt-hide-news', this.settings.hideNews);
     this.setCheckbox('opt-hide-puzzles', this.settings.hidePuzzles);
     this.setCheckbox('opt-hide-recs', this.settings.hideSidebarRecommendations);
-    this.setCheckbox('opt-network-blocking', this.settings.networkBlocking);
-
-    const netStatus = this.doc.getElementById('network-status');
-    if (netStatus) {
-      if (!this.settings.networkBlocking) {
-        netStatus.textContent = 'Disabled — feed requests allowed';
-      } else if (shouldBlockNetwork(this.settings)) {
-        netStatus.textContent = 'Active — voyagerFeedDashMainFeed blocked';
-      } else {
-        netStatus.textContent = 'Standby — only active in Full Block mode';
-      }
-    }
 
     this.renderWhitelist();
   }

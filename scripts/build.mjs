@@ -11,11 +11,6 @@ const chromeDir = path.join(distDir, 'chrome');
 const firefoxDir = path.join(distDir, 'firefox');
 
 function copyStaticAssets(targetDir) {
-  fs.mkdirSync(path.join(targetDir, 'rules'), { recursive: true });
-  fs.copyFileSync(
-    path.join(rootDir, 'src/content/content.css'),
-    path.join(targetDir, 'content.css')
-  );
   fs.copyFileSync(
     path.join(rootDir, 'src/popup/popup.html'),
     path.join(targetDir, 'popup.html')
@@ -23,10 +18,6 @@ function copyStaticAssets(targetDir) {
   fs.copyFileSync(
     path.join(rootDir, 'src/popup/popup.css'),
     path.join(targetDir, 'popup.css')
-  );
-  fs.copyFileSync(
-    path.join(rootDir, 'rules/feed-block-rules.json'),
-    path.join(targetDir, 'rules/feed-block-rules.json')
   );
   writeIconsToDir(path.join(targetDir, 'icons'));
 }
@@ -51,7 +42,7 @@ function writeManifests() {
     browser_specific_settings: {
       gecko: {
         id: 'stop-li-slop@stoplislop.app',
-        strict_min_version: '113.0',
+        strict_min_version: '121.0',
         data_collection_permissions: {
           required: ['none'],
         },
@@ -73,18 +64,13 @@ async function bundleEntrypoints(targetDir) {
   const common = {
     bundle: true,
     format: 'iife',
-    target: ['chrome114', 'firefox113'],
+    target: ['chrome114', 'firefox121'],
     platform: 'browser',
     logLevel: 'silent',
     sourcemap: false,
   };
 
   await Promise.all([
-    esbuild.build({
-      ...common,
-      entryPoints: [path.join(rootDir, 'src/content/index.ts')],
-      outfile: path.join(targetDir, 'content.js'),
-    }),
     esbuild.build({
       ...common,
       entryPoints: [path.join(rootDir, 'src/background/index.ts')],

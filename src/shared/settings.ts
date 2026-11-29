@@ -1,17 +1,13 @@
 import { onStorageChanged, storageGet, storageSet } from './browser-api';
 import { WhitelistEntry, normalizeWhitelist } from './whitelist';
 
-export type BlockingMode = 'full-block' | 'per-post' | 'off';
+export type BlockingMode = 'full-block' | 'whitelist-only' | 'off';
 
 export interface ExtensionSettings {
   mode: BlockingMode;
-  gateNotificationsInPerPost: boolean;
-  gateNotificationsInFullBlock: boolean;
-  hideAuthorNames: boolean;
   hideNews: boolean;
   hidePuzzles: boolean;
   hideSidebarRecommendations: boolean;
-  networkBlocking: boolean;
   whitelist: WhitelistEntry[];
 }
 
@@ -19,18 +15,21 @@ export const STORAGE_KEY = 'sls_settings';
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   mode: 'full-block',
-  gateNotificationsInPerPost: true,
-  gateNotificationsInFullBlock: false,
-  hideAuthorNames: false,
   hideNews: true,
   hidePuzzles: true,
   hideSidebarRecommendations: true,
-  networkBlocking: true,
   whitelist: [],
 };
 
-function isBlockingMode(value: unknown): value is BlockingMode {
-  return value === 'full-block' || value === 'per-post' || value === 'off';
+function normalizeMode(value: unknown): BlockingMode {
+  if (value === 'full-block' || value === 'whitelist-only' || value === 'off') {
+    return value;
+  }
+  // Migrate legacy 'per-post' mode cleanly to 'whitelist-only'.
+  if (value === 'per-post') {
+    return 'whitelist-only';
+  }
+  return DEFAULT_SETTINGS.mode;
 }
 
 export function normalizeSettings(raw: unknown): ExtensionSettings {
@@ -39,19 +38,7 @@ export function normalizeSettings(raw: unknown): ExtensionSettings {
   }
   const obj = raw as Partial<ExtensionSettings>;
   return {
-    mode: isBlockingMode(obj.mode) ? obj.mode : DEFAULT_SETTINGS.mode,
-    gateNotificationsInPerPost:
-      typeof obj.gateNotificationsInPerPost === 'boolean'
-        ? obj.gateNotificationsInPerPost
-        : DEFAULT_SETTINGS.gateNotificationsInPerPost,
-    gateNotificationsInFullBlock:
-      typeof obj.gateNotificationsInFullBlock === 'boolean'
-        ? obj.gateNotificationsInFullBlock
-        : DEFAULT_SETTINGS.gateNotificationsInFullBlock,
-    hideAuthorNames:
-      typeof obj.hideAuthorNames === 'boolean'
-        ? obj.hideAuthorNames
-        : DEFAULT_SETTINGS.hideAuthorNames,
+    mode: normalizeMode(obj.mode),
     hideNews:
       typeof obj.hideNews === 'boolean' ? obj.hideNews : DEFAULT_SETTINGS.hideNews,
     hidePuzzles:
@@ -60,10 +47,6 @@ export function normalizeSettings(raw: unknown): ExtensionSettings {
       typeof obj.hideSidebarRecommendations === 'boolean'
         ? obj.hideSidebarRecommendations
         : DEFAULT_SETTINGS.hideSidebarRecommendations,
-    networkBlocking:
-      typeof obj.networkBlocking === 'boolean'
-        ? obj.networkBlocking
-        : DEFAULT_SETTINGS.networkBlocking,
     whitelist: normalizeWhitelist(obj.whitelist),
   };
 }
@@ -90,18 +73,4 @@ export function subscribeSettings(
       callback(normalizeSettings(changes[STORAGE_KEY].newValue));
     }
   });
-}
-
-export function shouldBlockNetwork(settings: ExtensionSettings): boolean {
-  return settings.mode === 'full-block' && settings.networkBlocking;
-}
-
-export function shouldGateNotifications(settings: ExtensionSettings): boolean {
-  if (settings.mode === 'per-post') {
-    return settings.gateNotificationsInPerPost;
-  }
-  if (settings.mode === 'full-block') {
-    return settings.gateNotificationsInFullBlock;
-  }
-  return false;
 }

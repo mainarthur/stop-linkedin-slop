@@ -286,3 +286,22 @@ code {
 .wl-chip-remove:hover {
   color: var(--text);
 }
+
+.error-text {
+  margin: 0;
+  font-size: 11px;
+  color: #cc1016;
+}
+
+.footer-note {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .error-text {
+    color: #f87171;
+  }
+}

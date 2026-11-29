@@ -32,37 +32,46 @@ describe('PopupController', () => {
     };
   });
 
-  it('renders defaults, switches mode, toggles options, and manages author whitelist', async () => {
+  it('renders defaults, switches mode, toggles options, validates slug whitelist, and removes entries', async () => {
     const controller = new PopupController(document);
     await controller.init();
 
     expect(document.getElementById('mode-pill')?.textContent).toBe('Full Block');
-    expect(
-      (document.getElementById('opt-network-blocking') as HTMLInputElement).checked
-    ).toBe(true);
+    expect((document.getElementById('opt-hide-news') as HTMLInputElement).checked).toBe(true);
+    expect((document.getElementById('opt-hide-puzzles') as HTMLInputElement).checked).toBe(true);
 
-    // Switch to Per-post gate
-    const gateBtn = document.querySelector('.seg-btn[data-mode="per-post"]') as HTMLButtonElement;
-    gateBtn.click();
+    // Switch to Whitelist only
+    const wlBtn = document.querySelector(
+      '.seg-btn[data-mode="whitelist-only"]'
+    ) as HTMLButtonElement;
+    wlBtn.click();
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post gate');
-    expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
+    expect(document.getElementById('mode-pill')?.textContent).toBe('Whitelist only');
+    expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('whitelist-only');
 
-    // Toggle Hide author names
-    const hideAuthors = document.getElementById('opt-hide-authors') as HTMLInputElement;
-    hideAuthors.checked = true;
-    hideAuthors.dispatchEvent(new Event('change'));
+    // Toggle Hide Puzzles off independently
+    const hidePuzzles = document.getElementById('opt-hide-puzzles') as HTMLInputElement;
+    hidePuzzles.checked = false;
+    hidePuzzles.dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 10));
-    expect((store[STORAGE_KEY] as { hideAuthorNames: boolean }).hideAuthorNames).toBe(true);
+    expect((store[STORAGE_KEY] as { hidePuzzles: boolean }).hidePuzzles).toBe(false);
 
-    // Add whitelist entry via URL
+    // Plain display name shows validation error instead of adding
     const input = document.getElementById('whitelist-input') as HTMLInputElement;
     const form = document.getElementById('whitelist-form') as HTMLFormElement;
+    const errorEl = document.getElementById('whitelist-error') as HTMLElement;
+    input.value = 'Plain Name';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(errorEl.hidden).toBe(false);
+    expect(document.querySelectorAll('.wl-chip').length).toBe(0);
+
+    // Valid LinkedIn URL clears error and adds slug chip
     input.value = 'https://www.linkedin.com/in/linus-torvalds/';
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await new Promise((r) => setTimeout(r, 10));
 
+    expect(errorEl.hidden).toBe(true);
     expect(document.querySelectorAll('.wl-chip').length).toBe(1);
     expect(document.querySelector('.wl-chip-label')?.textContent).toBe('in/linus-torvalds');
 

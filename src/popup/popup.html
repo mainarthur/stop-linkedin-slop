@@ -11,7 +11,7 @@
       <header class="popup-header">
         <div>
           <h1 class="popup-title">Stop LI Slop</h1>
-          <p class="popup-subtitle">Feed control without breaking LinkedIn</p>
+          <p class="popup-subtitle">Pure-CSS feed control without breaking LinkedIn</p>
         </div>
         <span id="mode-pill" class="mode-pill">Full Block</span>
       </header>
@@ -33,9 +33,9 @@
             class="seg-btn"
             role="radio"
             aria-checked="false"
-            data-mode="per-post"
+            data-mode="whitelist-only"
           >
-            Per-post gate
+            Whitelist only
           </button>
           <button
             type="button"
@@ -47,22 +47,9 @@
             Off
           </button>
         </div>
-      </section>
-
-      <section class="section">
-        <div class="section-label">Notifications &amp; Gate</div>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-gate-notifs-per-post" />
-          <span>Gate <code>/notifications/</code> in Per-post mode</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-gate-notifs-full-block" />
-          <span>Also gate <code>/notifications/</code> in Full Block</span>
-        </label>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-hide-authors" />
-          <span>Hide author names on collapsed bars</span>
-        </label>
+        <p id="mode-hint" class="hint-text">
+          Hides all home feed posts via CSS while keeping search, messaging, notifications, jobs, and profiles working.
+        </p>
       </section>
 
       <section class="section">
@@ -87,30 +74,24 @@
       </section>
 
       <section class="section">
-        <div class="section-label">Network Layer</div>
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-network-blocking" />
-          <span>Block home-feed API requests (Full Block)</span>
-        </label>
-        <p id="network-status" class="hint-text">Active in Full Block mode</p>
-      </section>
-
-      <section class="section">
-        <div class="section-label">Author Whitelist (Per-post gate)</div>
+        <div class="section-label">Author Whitelist (Whitelist-only mode)</div>
         <form id="whitelist-form" class="whitelist-form">
           <input
             id="whitelist-input"
             type="text"
-            placeholder="Name, in/slug, or profile URL"
-            aria-label="Whitelist author name or LinkedIn profile URL"
+            placeholder="in/slug, company/slug, or profile URL"
+            aria-label="Whitelist LinkedIn profile or company URL"
           />
           <button type="submit" class="add-btn">Add</button>
         </form>
+        <p id="whitelist-error" class="error-text" hidden></p>
         <div id="whitelist-list" class="whitelist-list"></div>
         <p id="whitelist-empty" class="hint-text">
-          Tip: click <strong>+ Whitelist</strong> directly on any post to auto-open that author in Per-post gate mode.
+          Add a LinkedIn URL or slug (e.g. <code>in/alice</code> or <code>company/acme</code>) to show only those authors in Whitelist-only mode.
         </p>
       </section>
+
+      <p class="footer-note">Pure CSS User Stylesheets · Zero page scripts or network blocking</p>
     </main>
     <script src="popup.js"></script>
   </body>

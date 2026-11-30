@@ -98,7 +98,7 @@ export function syncStatsForMode(
   now = Date.now()
 ): Promise<ExtensionStats> {
   return enqueueStatsUpdate((current, ts) => {
-    if (mode === 'full-block') {
+    if (mode !== 'off') {
       if (current.fullBlockStartedAt !== null) {
         return null;
       }
@@ -145,7 +145,7 @@ export function resetStats(
 ): Promise<ExtensionStats> {
   return enqueueStatsUpdate(
     () => ({
-      fullBlockStartedAt: currentMode === 'full-block' ? now : null,
+      fullBlockStartedAt: currentMode !== 'off' ? now : null,
       hiddenPostsTotal: 0,
       hiddenPostsToday: 0,
       todayDate: getLocalDateKey(now),

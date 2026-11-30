@@ -19,8 +19,20 @@
     </header>
 
     <section id="section-stats" class="section stats-card" data-mode="full-block" aria-live="polite">
-      <div id="stat-primary-value" class="stat-value">0</div>
-      <div id="stat-primary-label" class="stat-label">Days without LinkedIn slop</div>
+      <div id="stats-active" class="stats-grid">
+        <div class="stat-item">
+          <div id="stat-days-value" class="stat-value">0</div>
+          <div id="stat-days-label" class="stat-label">Days without LinkedIn slop</div>
+        </div>
+        <div class="stat-item stat-item-divider">
+          <div id="stat-posts-value" class="stat-value">0</div>
+          <div id="stat-posts-label" class="stat-label">Posts hidden</div>
+        </div>
+      </div>
+      <div id="stats-paused" class="stats-paused" hidden>
+        <div id="stat-paused-value" class="stat-value">—</div>
+        <div id="stat-paused-label" class="stat-label">Protection paused</div>
+      </div>
       <div id="stat-secondary" class="stat-secondary">Active today</div>
     </section>
 

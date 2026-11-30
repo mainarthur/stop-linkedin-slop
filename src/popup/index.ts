@@ -40,7 +40,7 @@ export class PopupController {
     const [loadedSettings, loadedStats] = await Promise.all([loadSettings(), loadStats()]);
     this.settings = loadedSettings;
     this.stats =
-      loadedSettings.mode === 'full-block' && loadedStats.fullBlockStartedAt === null
+      loadedSettings.mode !== 'off' && loadedStats.fullBlockStartedAt === null
         ? await syncStatsForMode(loadedSettings.mode)
         : loadedStats;
 
@@ -300,30 +300,32 @@ export class PopupController {
       card.dataset.mode = this.settings.mode;
     }
 
-    if (this.settings.mode === 'full-block') {
-      const days = getFullBlockDays(this.stats);
-      this.setText('stat-primary-value', numFmt.format(days));
-      this.setText('stat-primary-label', messages.statsDaysLabel);
-      const streakText = days === 0 ? messages.statsDaysSubToday : messages.statsDaysSubStreak;
-      const secondary =
-        this.stats.hiddenPostsTotal > 0
-          ? `${streakText} · ${formatMessage(messages.statsTotalHidden, {
-              count: numFmt.format(this.stats.hiddenPostsTotal),
-            })}`
-          : streakText;
-      this.setText('stat-secondary', secondary);
-      return;
-    }
+    const activeGrid = this.doc.getElementById('stats-active');
+    const pausedBox = this.doc.getElementById('stats-paused');
+    const isOff = this.settings.mode === 'off';
 
-    if (this.settings.mode === 'per-post') {
-      this.setText('stat-primary-value', numFmt.format(this.stats.hiddenPostsTotal));
-      this.setText('stat-primary-label', messages.statsHiddenPostsLabel);
-      const parts = [
-        formatMessage(messages.statsHiddenToday, {
-          count: numFmt.format(this.stats.hiddenPostsToday),
-        }),
-      ];
-      if (this.settings.whitelist.length > 0) {
+    if (activeGrid) activeGrid.hidden = isOff;
+    if (pausedBox) pausedBox.hidden = !isOff;
+
+    if (!isOff) {
+      const days = getFullBlockDays(this.stats);
+      this.setText('stat-days-value', numFmt.format(days));
+      this.setText('stat-days-label', messages.statsDaysLabel);
+      this.setText('stat-posts-value', numFmt.format(this.stats.hiddenPostsTotal));
+      this.setText('stat-posts-label', messages.statsHiddenPostsLabel);
+
+      const parts: string[] = [];
+      if (this.settings.mode === 'full-block') {
+        parts.push(days === 0 ? messages.statsDaysSubToday : messages.statsDaysSubStreak);
+      }
+      if (this.settings.mode === 'per-post' || this.stats.hiddenPostsToday > 0) {
+        parts.push(
+          formatMessage(messages.statsHiddenToday, {
+            count: numFmt.format(this.stats.hiddenPostsToday),
+          })
+        );
+      }
+      if (this.settings.mode === 'per-post' && this.settings.whitelist.length > 0) {
         parts.push(
           formatMessage(messages.statsWhitelistedCount, {
             count: numFmt.format(this.settings.whitelist.length),
@@ -334,8 +336,8 @@ export class PopupController {
       return;
     }
 
-    this.setText('stat-primary-value', '—');
-    this.setText('stat-primary-label', messages.statsPausedLabel);
+    this.setText('stat-paused-value', '—');
+    this.setText('stat-paused-label', messages.statsPausedLabel);
     const secondary =
       this.stats.hiddenPostsTotal > 0
         ? formatMessage(messages.statsTotalHidden, {

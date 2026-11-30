@@ -13,7 +13,7 @@ A cross-browser extension that blocks or hides the LinkedIn home feed, LinkedIn 
 - **Full Block (default):** Hides home feed posts at `document_start` via CSS and displays a compact **Feed blocked** banner inside the center column (with a quick switch to **Per-post hiding**).
 - **Per-post hiding:** Covers each feed post (and optionally notifications) with a GPU-composited **Skeleton Overlay** (`sls-hide-overlay`) and a frosted action card featuring **Show** and **+ Whitelist** buttons. Clicking **Show** reveals LinkedIn's untouched native post beneath a slim top bar with a **Hide** toggle.
 - **Off:** Pauses all blocking rules and cleanly removes all overlays and banners.
-- **Focus Dashboard, Local Analytics & JSON Backup:** Shows **Days without LinkedIn slop** in Full Block mode and **Posts hidden** in Per-post hiding mode (stored locally, never sent anywhere), keeps **Author Whitelist** on the main view in Per-post hiding mode, and tucks toggles, language selector, and **Export / Import JSON** backup inside a collapsible **Settings & Backup** drawer.
+- **Focus Dashboard, Local Analytics & JSON Backup:** Shows both **Days without LinkedIn slop** and **Posts hidden** together in Full Block and Per-post hiding modes (stored locally, never sent anywhere), keeps **Author Whitelist** on the main view in Per-post hiding mode, and tucks toggles, language selector, and **Export / Import JSON** backup inside a collapsible **Settings & Backup** drawer.
 
 ### Author Whitelist (Per-post hiding)
 - Whitelist authors, companies, or schools by **display name**, **canonical slug** (`in/<slug>`, `company/<slug>`, `school/<slug>`), or **desktop / `/mwlite/` mobile LinkedIn URL** — or tap **+ Whitelist** directly on any hidden card.

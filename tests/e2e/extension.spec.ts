@@ -269,9 +269,10 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
 
         await expect(popupPage.locator('#section-stats')).toBeVisible();
-        await expect(popupPage.locator('#stat-primary-label')).toHaveText(
+        await expect(popupPage.locator('#stat-days-label')).toHaveText(
           'Days without LinkedIn slop'
         );
+        await expect(popupPage.locator('#stat-posts-label')).toHaveText('Posts hidden');
         await expect(popupPage.locator('#section-whitelist')).toBeHidden();
 
         await popupPage.locator('.seg-btn[data-mode="per-post"]').click();
@@ -284,9 +285,12 @@ test.describe('Stop LinkedIn Slop Skeleton-Overlay MV3 Extension E2E', () => {
         await expect(page.locator('#post-ad > .sls-hide-overlay')).toBeVisible();
         await expect(page.locator('#sdui-post-103 > .sls-hide-overlay')).toBeVisible();
 
-        // Debounced hidden-post counter persists to local stats and updates popup hero metric
-        await expect(popupPage.locator('#stat-primary-label')).toHaveText('Posts hidden');
-        await expect(popupPage.locator('#stat-primary-value')).not.toHaveText('0', {
+        // Debounced hidden-post counter persists to local stats and updates popup combined analytics
+        await expect(popupPage.locator('#stat-days-label')).toHaveText(
+          'Days without LinkedIn slop'
+        );
+        await expect(popupPage.locator('#stat-posts-label')).toHaveText('Posts hidden');
+        await expect(popupPage.locator('#stat-posts-value')).not.toHaveText('0', {
           timeout: 3000,
         });
 

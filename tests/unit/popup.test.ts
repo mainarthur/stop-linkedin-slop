@@ -62,13 +62,17 @@ describe('PopupController', () => {
     const wlSection = document.getElementById('section-whitelist') as HTMLElement;
     const drawer = document.getElementById('settings-drawer') as HTMLDetailsElement;
 
-    // 1. Default Full Block mode: analytics shows days streak, whitelist hidden, drawer collapsed
+    // 1. Default Full Block mode: analytics shows both days streak & posts hidden, whitelist hidden, drawer collapsed
     expect(document.getElementById('mode-pill')?.textContent).toBe('Full Block');
     expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('full-block');
-    expect(document.getElementById('stat-primary-value')?.textContent).toBe('3');
-    expect(document.getElementById('stat-primary-label')?.textContent).toBe(
+    expect((document.getElementById('stats-active') as HTMLElement).hidden).toBe(false);
+    expect((document.getElementById('stats-paused') as HTMLElement).hidden).toBe(true);
+    expect(document.getElementById('stat-days-value')?.textContent).toBe('3');
+    expect(document.getElementById('stat-days-label')?.textContent).toBe(
       'Days without LinkedIn slop'
     );
+    expect(document.getElementById('stat-posts-value')?.textContent).toBe('12');
+    expect(document.getElementById('stat-posts-label')?.textContent).toBe('Posts hidden');
     expect(wlSection.hidden).toBe(true);
     expect(drawer.open).toBe(false);
 
@@ -94,8 +98,13 @@ describe('PopupController', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(document.getElementById('mode-pill')?.textContent).toBe('Per-post hiding');
-    expect(document.getElementById('stat-primary-value')?.textContent).toBe('12');
-    expect(document.getElementById('stat-primary-label')?.textContent).toBe('Posts hidden');
+    expect((document.getElementById('stats-active') as HTMLElement).hidden).toBe(false);
+    expect(document.getElementById('stat-days-value')?.textContent).toBe('3');
+    expect(document.getElementById('stat-days-label')?.textContent).toBe(
+      'Days without LinkedIn slop'
+    );
+    expect(document.getElementById('stat-posts-value')?.textContent).toBe('12');
+    expect(document.getElementById('stat-posts-label')?.textContent).toBe('Posts hidden');
     expect(wlSection.hidden).toBe(false);
     expect(perPostBtn.tabIndex).toBe(0);
     expect(fullBtn.tabIndex).toBe(-1);
@@ -145,8 +154,10 @@ describe('PopupController', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(document.getElementById('mode-pill')?.getAttribute('data-mode')).toBe('off');
-    expect(document.getElementById('stat-primary-value')?.textContent).toBe('—');
-    expect(document.getElementById('stat-primary-label')?.textContent).toBe('Protection paused');
+    expect((document.getElementById('stats-active') as HTMLElement).hidden).toBe(true);
+    expect((document.getElementById('stats-paused') as HTMLElement).hidden).toBe(false);
+    expect(document.getElementById('stat-paused-value')?.textContent).toBe('—');
+    expect(document.getElementById('stat-paused-label')?.textContent).toBe('Protection paused');
     expect(wlSection.hidden).toBe(true);
     expect(document.getElementById('section-hiding')?.classList.contains('is-disabled')).toBe(true);
     expect(
@@ -182,7 +193,7 @@ describe('PopupController', () => {
     await new Promise((r) => setTimeout(r, 20));
 
     expect((store[STORAGE_KEY] as { mode: string }).mode).toBe('per-post');
-    expect(document.getElementById('stat-primary-value')?.textContent).toBe('42');
+    expect(document.getElementById('stat-posts-value')?.textContent).toBe('42');
     expect(document.getElementById('backup-status')?.textContent).toBe('Settings imported.');
 
     // 5. Setting descriptions: inline under each setting with aria-describedby wiring and localization

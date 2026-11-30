@@ -33,7 +33,7 @@ describe('local stats and JSON backup', () => {
     };
   });
 
-  it('tracks Full Block days streak and clears fullBlockStartedAt outside full-block', async () => {
+  it('tracks active days streak across full-block and per-post and clears fullBlockStartedAt when off', async () => {
     const day0 = new Date(2026, 10, 25, 10, 0, 0).getTime();
     const day3 = new Date(2026, 10, 28, 12, 0, 0).getTime();
 
@@ -42,13 +42,13 @@ describe('local stats and JSON backup', () => {
     expect(getFullBlockDays(started, day0)).toBe(0);
     expect(getFullBlockDays(started, day3)).toBe(3);
 
-    // Calling syncStatsForMode('full-block') again preserves original streak timestamp
-    const preserved = await syncStatsForMode('full-block', day3);
+    // Switching between full-block and per-post preserves original streak timestamp
+    const preserved = await syncStatsForMode('per-post', day3);
     expect(preserved.fullBlockStartedAt).toBe(day0);
 
-    // Switching to per-post clears fullBlockStartedAt
-    const switched = await syncStatsForMode('per-post', day3);
-    expect(switched.fullBlockStartedAt).toBeNull();
+    // Switching to off clears fullBlockStartedAt
+    const switchedOff = await syncStatsForMode('off', day3);
+    expect(switchedOff.fullBlockStartedAt).toBeNull();
   });
 
   it('records hidden posts with date rollover and resets cleanly', async () => {

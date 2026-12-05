@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { BrowserContext, Page, chromium, expect, test } from '@playwright/test';
 
@@ -187,12 +188,21 @@ async function setupLinkedInRoutes(context: BrowserContext): Promise<void> {
   });
 }
 
+function resolveChromeExecutable(): string | undefined {
+  if (process.env.CHROME_PATH) {
+    return process.env.CHROME_PATH;
+  }
+  const candidates = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
 async function launchWithExtension(): Promise<{
   context: BrowserContext;
   extensionId: string;
 }> {
+  const executablePath = resolveChromeExecutable();
   const context = await chromium.launchPersistentContext('', {
-    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+    ...(executablePath ? { executablePath } : { channel: 'chromium' }),
     headless: true,
     ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--enable-unsafe-extension-debugging'],

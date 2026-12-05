@@ -53,7 +53,7 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     expect(firefoxManifest.content_scripts).toEqual(expectedContentScripts);
     expect(firefoxManifest.declarative_net_request).toBeUndefined();
     expect(firefoxManifest.browser_specific_settings.gecko.id).toBe(
-      'stop-linkedin-slop@mainarthur.github.io'
+      'stop-linkedin-slop-public@mainarthur.github.io'
     );
     expect(firefoxManifest.browser_specific_settings.gecko.strict_min_version).toBe('140.0');
     expect(firefoxManifest.browser_specific_settings.gecko.data_collection_permissions).toEqual({

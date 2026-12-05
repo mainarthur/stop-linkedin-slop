@@ -27,7 +27,7 @@ npm run verify
 
 The build produces two self-contained MV3 packages:
 - `dist/chrome/` — Chrome Manifest V3 (`background.service_worker`)
-- `dist/firefox/` — Firefox Manifest V3 (`background.scripts` + `browser_specific_settings.gecko` and `gecko_android` `strict_min_version: "121.0"`)
+- `dist/firefox/` — Firefox Manifest V3 (`background.scripts` + `browser_specific_settings.gecko` `strict_min_version: "140.0"` and `gecko_android` `strict_min_version: "142.0"`)
 
 ## Packaging & GitHub Releases
 

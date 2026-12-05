@@ -55,8 +55,11 @@ describe('built Chrome & Firefox MV3 manifests', () => {
     expect(firefoxManifest.browser_specific_settings.gecko.id).toBe(
       'stop-linkedin-slop@mainarthur.github.io'
     );
-    expect(firefoxManifest.browser_specific_settings.gecko.strict_min_version).toBe('121.0');
-    expect(firefoxManifest.browser_specific_settings.gecko_android.strict_min_version).toBe('121.0');
+    expect(firefoxManifest.browser_specific_settings.gecko.strict_min_version).toBe('140.0');
+    expect(firefoxManifest.browser_specific_settings.gecko.data_collection_permissions).toEqual({
+      required: ['none'],
+    });
+    expect(firefoxManifest.browser_specific_settings.gecko_android.strict_min_version).toBe('142.0');
 
     const expectedChromeFolders = SUPPORTED_LOCALES.flatMap(
       (code) => LOCALE_INFO[code].chromeLocales

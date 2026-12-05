@@ -75,37 +75,9 @@ jobs:
 
       - name: Sign Firefox XPI with Mozilla AMO (unlisted)
         id: sign
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
-            npx web-ext sign \
-              --channel=unlisted \
-              --source-dir=dist/firefox \
-              --artifacts-dir=dist/signed \
-              --api-key="$AMO_JWT_ISSUER" \
-              --api-secret="$AMO_JWT_SECRET"
-
-            SIGNED_XPI="$(find dist/signed -maxdepth 1 -type f -name '*.xpi' | head -n 1)"
-            if [ -z "$SIGNED_XPI" ]; then
-              echo "Expected signed .xpi in dist/signed/" >&2
-              exit 1
-            fi
-
-            cp "$SIGNED_XPI" "dist/release/stop-linkedin-slop-v${VERSION}-firefox-signed.xpi"
-            (
-              cd dist/release
-              LC_ALL=C find . -maxdepth 1 -type f \( -name '*.zip' -o -name '*.xpi' \) -printf '%f\n' \
-                | sort \
-                | xargs sha256sum > SHA256SUMS.txt
-            )
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "AMO_JWT_ISSUER/AMO_JWT_SECRET not set; skipping AMO signing."
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-          fi
+          echo "Skipping Firefox AMO upload/signing."
+          echo "signed=false" >> "$GITHUB_OUTPUT"
 
       - name: Generate release notes
         env:
